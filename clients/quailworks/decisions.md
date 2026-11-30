@@ -499,6 +499,40 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   weekly supply of fresh-signal leads outgrowing 120 a day (then buy a domain for Quailworks, about $15 a
   month for 3 mailboxes, rather than take one back).
 
+- **Q52. No company gets both offers within 90 days (2026-11-24).** Quailworks and Quailworks Engineering
+  write in the same founder's name. A company that either offer emailed in the last 90 days is held by the
+  other (company domain and name only; `avoid_overlap_with`, `overlap_days`; the engine also reads the
+  other offer's campaigns in the shared Smartlead account by its prefix). Only the engine code and the
+  Engineering client folder came over from its branch; its website files stay on its own branch. Would
+  change: a reply showing a company wants both services (then hand over by hand).
+
+- **Q53. Website without the founder section (2026-11-25, the user's choice in the Engineering chat).**
+  quailworks.co now has a dark "studio" theme, a "Why Quailworks" section with company details in place of
+  the founder section, photo and LinkedIn links (replacing that part of Q40), and an /engineering page. The
+  campaign's promises on the site are unchanged: hero text, the Signal Sample, the 90-day Signal Engine, the
+  numbers, the FAQ and the form. Email 1 keeps its one line on the founder's engineering background: it is
+  sent in his name, so it is his own credential, not website copy. The "engineer's read" bonus (offer.md)
+  stays, delivered on calls. Would change: replies asking who is behind Quailworks (then add a short
+  "who you'll work with" line back to the site).
+
+- **Q54. Rehearsal check 1 (2026-11-25).** Email 1 reached both seed inboxes at 14:15 UTC from two QW
+  mailboxes, no tracking, with the footer, opt-out and postal address. It exposed one flaw a prospect would
+  see: a LinkedIn name printed as "StartProto AI Manufacturing OS". Fixed for every draft: " by " and
+  " (formerly" now cut names, and sequence.yaml `company_names` holds the few names no rule can clean
+  (engine: `l5_copy.company_name`). All 286 drafts were rewritten and re-approved. Would change: any odd
+  company name in a reply or a later check (add it to `company_names`).
+
+- **Q55. Launch (2026-11-26, the user: "We've done enough testing ... focus on getting as many booked calls
+  as possible and paying customers"; "log all replies as deals in my HubSpot").** Campaigns QW | US and
+  QW | UK are uploaded paused on 26 November and start on Monday 30 November at 08:30 Chicago: 26 and 27
+  November are Thanksgiving and the day after in the US, the worst days of the year for a first email.
+  Week 1 stays at 30 a day (the ramp in limits.yaml; raising it still needs the user's say-so), shared by
+  region size (US 161 leads, UK 6). Every reply that needs a person becomes a HubSpot deal (`crm --live`,
+  approved) with a one-page brief and a first answer for the founder. Apify is cancelled: discovery and
+  samples run on BlitzAPI, and so does the people search now (`people_first: blitzapi`, FullEnrich only for
+  companies it misses). Daily on weekdays: sync, handoff, CRM. Weekly: the signal routine (Q48). Would
+  change: auto-pause (Q47) firing, or replies showing a different message works better.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 Purchases now, in parallel with the first runs (they need a card):

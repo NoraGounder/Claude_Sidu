@@ -566,6 +566,7 @@ def test_signal_sample_lists_companies_with_sources_and_stores_no_accounts(env):
     from gtm.sources.apify import RunResult
 
     cfg = load_client(QW)
+    cfg.limits.month_budget_usd["apify"] = 40     # the site-based sample still runs on Apify; Quailworks dropped it (Q55)
     conn = db.connect()
     actor_input, est = sample.plan(cfg, "contract manufacturing", ["135"], ["United States"])
     assert actor_input["maxItems"] == 60 and actor_input["searchQuery"] == "contract manufacturing" and est == 0.24
@@ -846,3 +847,13 @@ def test_jev_decides_again_only_accounts_with_new_job_titles(env):
     conn.commit()
     assert [i["id"] for i in l2_jev.plan(cfg, conn).items if i["id"] in ids] == []           # both decided
     assert [i["id"] for i in l2_jev.plan(cfg, conn, new_titles=True).items if i["id"] in ids] == [ids[1]]
+
+
+def test_company_names_read_like_a_person_wrote_them():
+    from gtm.layers import l5_copy
+    seq = {"company_suffixes": ["inc"], "company_name_cut": [" by ", " (formerly"],
+           "company_names": {"StartProto AI Manufacturing OS": "StartProto"}}
+    assert l5_copy.company_name(seq, "StartProto AI Manufacturing OS") == "StartProto"
+    assert l5_copy.company_name(seq, "Humanity Schedule by TCP Software") == "Humanity Schedule"
+    assert l5_copy.company_name(seq, "Nintex RPA (formerly Kryon)") == "Nintex RPA"
+    assert l5_copy.company_name({"company_suffixes": ["inc"]}, "Acme Robotics, Inc.") == "Acme Robotics"   # no fixed name: cleaned
