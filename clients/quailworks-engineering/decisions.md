@@ -215,6 +215,18 @@ first send.
   until it reaches 95%, and quailworks.dev joins on 4 December by itself. The campaigns are checked in Smartlead
   (sequence, schedule, mailboxes, lead count) before `start`.
 
+- **E25. Live (2026-11-30, 11:04 UTC).** `QWE | UK | 2026-11` (11 leads, Europe/London) and `QWE | US | 2026-11`
+  (18 leads, America/Chicago) are ACTIVE. Checked in Smartlead before `start`: 4 steps on days 0, 3, 7 and 14;
+  Mon-Thu 09:00-16:30 local; plain text, no open or click tracking, stop on reply; only the two warm quailworks.work
+  mailboxes linked (98% and 100%); one lead per company; every lead fills every step, no banned words, the GDPR
+  notice in email 1, Hypersonica absent. New leads a day: UK 1, US 2 (the 10-a-day week-1 cap, two mailboxes at 5,
+  shared by lead count), so the first wave goes out over about two and a half weeks. Smartlead briefly answered
+  "Campaign not found" on two calls right after creating each campaign; the push resumed cleanly and the engine
+  now retries that answer (shared fix, Between chats note). Next: quailworks.dev reaches 14 days on 4 December;
+  a push links mailboxes only when a region has new leads, so they are linked by hand then and the new-leads-a-day
+  raised within `limits.yaml` (15 a day, 5 per mailbox). Would change: a bounce rate over 3% or a spam complaint
+  (pause, `auto_pause`), or the first replies showing one country or segment converting better (E4).
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
