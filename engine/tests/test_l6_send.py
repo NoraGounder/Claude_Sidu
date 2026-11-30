@@ -393,3 +393,26 @@ def test_new_leads_a_day_follow_each_regions_share_when_asked(env, monkeypatch):
     except Exception:
         pass                                   # later bookkeeping may need real rows; the schedule is what we test
     assert calls[:2] == [10, 1]                # 40 a day / 4 emails = 10 new leads: 30 of 31 leads -> 10, 1 of 31 -> 1
+
+
+def test_a_new_campaign_that_briefly_reads_as_not_found_is_retried(monkeypatch):
+    monkeypatch.setattr("gtm.sources.smartlead.time.sleep", lambda s: None)
+
+    class Lagging:
+        def __init__(self, misses):
+            self.misses, self.calls = misses, 0
+
+        def request(self, method, url, params=None, json=None, timeout=None):
+            self.calls += 1
+            if self.calls <= self.misses:
+                return Resp(404, {"error": "Campaign not found - Invalid campaign_id."})
+            return Resp(200, {"ok": True})
+
+    lag = Lagging(misses=2)
+    assert SmartleadClient(api_key="test-key", session=lag).set_schedule(901, {"timezone": "Europe/London"}) == {"ok": True}
+    assert lag.calls == 3
+    # A campaign that stays missing still stops, after the retries
+    gone = Lagging(misses=99)
+    with pytest.raises(SmartleadError, match="404"):
+        SmartleadClient(api_key="test-key", session=gone, retries=3).set_schedule(901, {})
+    assert gone.calls == 4

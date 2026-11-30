@@ -49,7 +49,10 @@ class SmartleadClient:
             if resp.status_code in (404, 405) and alt_method:
                 method, alt_method = alt_method, None
                 continue
-            if resp.status_code in (429, 500, 502, 503) and attempt < self.retries:
+            # A campaign made seconds ago can briefly read as "Campaign not found" (seen 2026-11-30 on two new
+            # campaigns, on the first and third set-up call): wait and retry like a rate limit.
+            new_campaign_lag = resp.status_code == 404 and "campaign not found" in (resp.text or "").lower()
+            if (resp.status_code in (429, 500, 502, 503) or new_campaign_lag) and attempt < self.retries:
                 attempt += 1
                 time.sleep(self.backoff * 2 ** (attempt - 1))
                 continue
