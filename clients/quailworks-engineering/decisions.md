@@ -207,6 +207,14 @@ first send.
   The shared FullEnrich account is out of credits (one company here could not use the fallback). Waiting for the
   founder's "go" and an off-site backup (`require_backup`) before `push --live`.
 
+- **E24. "Go" (2026-11-30, the user: "go, use option a, drop Hypersonica").** The founder approved sending the first
+  wave (29 first contacts, 11 UK and 18 US). Off-site backups: the vault repository is attached to this session and
+  `quailworks-engineering/` now has its own folder there next to Quailworks and The Marble Jar (checked intact).
+  Hypersonica is on the do-not-contact list (likely defence work). The Gmail mailboxes on quailworks.work pass 14
+  days of warm-up at 10:57 UTC, so the upload runs just after 11:00 UTC; the mailbox at 94% reputation stays out
+  until it reaches 95%, and quailworks.dev joins on 4 December by itself. The campaigns are checked in Smartlead
+  (sequence, schedule, mailboxes, lead count) before `start`.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
