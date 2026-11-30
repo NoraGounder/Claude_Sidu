@@ -197,6 +197,16 @@ first send.
   company are left for the founder (likely defence work). Upload plan: 40 first contacts (28 US, 12 UK); 27 second
   contacts wait 21 days. Would change: replies showing a segment or country converting better (E4, quailworks Q27).
 
+- **E23. Launch check (2026-11-30).** Signals refreshed before any send: 716 live design postings matched 190
+  companies (25 companies' closed postings removed), every site read again, Jev judged 25 companies with new
+  titles ($0.004). Gate: 69 ready (MillionVerifier re-check). Drafts redone: 60 approved, 9 left for a person
+  (their role closed, so they fell back to the general question and Jev flagged it). Upload plan (dry run): 29
+  first contacts (11 UK, 18 US); 11 companies held because Quailworks GTM's campaigns already have them (E12, the
+  Smartlead overlap check working); 20 second contacts wait 21 days. Mailboxes: quailworks.work 2 of 3 ready today
+  (one at 94% reputation waits for 95%), quailworks.dev from 4 December; week 1 is 5 a day per ready mailbox.
+  The shared FullEnrich account is out of credits (one company here could not use the fallback). Waiting for the
+  founder's "go" and an off-site backup (`require_backup`) before `push --live`.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
