@@ -369,7 +369,7 @@ def latest_reply(history: list[dict]) -> tuple[str | None, str | None]:
     # (Gmail), so the quote marker is matched anywhere, shortest first (found in the rehearsal).
     body = re.split(r"(?:^|\s)(?:On [^\n]{5,200}? wrote:|Op [^\n]{5,200}? (?:schreef|het volgende geschreven)[^\n]{0,40}:|"
                     r"Am [^\n]{5,200}? schrieb[^\n]{0,40}:|-----Original Message-----|-----Oorspronkelijk bericht-----|"
-                    r"\nFrom: |\nVan: )", body, maxsplit=1)[0]
+                    r"\nFrom: |\nVan: |\sVan: [^\n]{3,200}? (?:Verzonden|Datum|Sent|Date): |\sFrom: [^\n]{3,200}? (?:Sent|Date): )", body, maxsplit=1)[0]
     return re.sub(r"\s+", " ", body).strip()[:3000], last.get("time") or last.get("sent_time") or last.get("timestamp")
 
 

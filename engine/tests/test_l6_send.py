@@ -416,3 +416,10 @@ def test_a_new_campaign_that_briefly_reads_as_not_found_is_retried(monkeypatch):
     with pytest.raises(SmartleadError, match="404"):
         SmartleadClient(api_key="test-key", session=gone, retries=3).set_schedule(901, {})
     assert gone.calls == 4
+
+
+def test_latest_reply_cuts_dutch_outlook_quote():
+    body = ("Please for hr ; contact the office. Met vriendelijke groet, Marc Van: Mithun Mendez <m@x.example> "
+            "Verzonden: dinsdag 1 december 2026 09:03 Aan: Marc Onderwerp: admin work Hello Marc, I saw")
+    text, _ = l6_send.latest_reply([{"type": "REPLY", "email_body": body}])
+    assert text.endswith("Marc") and "Verzonden" not in text and "Hello Marc" not in text
