@@ -153,6 +153,18 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
 - **More roles in the hiring search** (customs, invoicing, back office, purchasing, payroll): Jev 1.14
   still decides whether each posting is manual admin work before it counts.
 
+## Replies (2026-12-02, Sidarth's explicit instruction)
+
+- **D31. Quailworks answers replies itself, in Mithun's name, without waiting for Sidarth.** Sidarth on
+  2 December: "I want you to take decisions as long as it delivers the results ... time is crucial and
+  waiting around for me might not be ideal." So the reply check (three times each working day) answers
+  interested and question replies with the brief's first answer and the Calendly link (`respond <contact>
+  --send`), and a referral with one short email to the named person, in the same thread with the referrer in
+  copy, when the reply gives the address. Never answered: unsubscribes and complaints (suppressed at once),
+  "not now", "wrong person" and out-of-office. Every sent answer is reported to Sidarth in the chat right
+  after, word for word. Still needs his "go": uploading new leads, starting or restarting a campaign, new
+  spend above the caps. Change if: an answer goes wrong, or Sidarth asks to approve answers again.
+
 ## Needed from Mithun (only what we cannot do for him)
 
 One message, at launch, a few minutes:
