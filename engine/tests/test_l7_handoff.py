@@ -3,6 +3,8 @@
 import json
 
 import pytest
+
+from gtm import db
 from test_l6_send import CLIENT, Resp, StubJev, StubSmartlead, _approved, make_env
 
 from gtm import best_clients, db, learn
@@ -146,3 +148,31 @@ def test_retention_follows_the_dpa_schedule(env):
     assert conn.execute("SELECT COUNT(*) FROM contacts WHERE id=?", (cid,)).fetchone()[0] == 1       # has a deal
     assert conn.execute("SELECT text FROM replies").fetchone()[0] is None                          # text emptied
     assert "sem@stil.example" in db.suppressed_values(conn, CLIENT, "email")                       # opt-out kept
+
+
+def test_respond_answers_in_thread_and_never_answers_an_unsubscribe(tmp_path, monkeypatch):
+    import json as _json
+    from test_l6_send import StubSmartlead, StubJev, _approved, make_env, CLIENT as TMJ
+    from gtm.config import load_client
+    from gtm.layers import l6_send, l7_handoff
+    from gtm.sources.jev import JevClient
+    from gtm.sources.smartlead import SmartleadClient
+    make_env(tmp_path, monkeypatch)
+    cfg = load_client(TMJ)
+    conn = db.connect()
+    _approved(conn, "Groothandel BV", "NL", "Anna", "anna@groothandel.example")
+    stub = StubSmartlead()
+    sl = SmartleadClient(api_key="test-key", session=stub)
+    l6_send.push(cfg, conn, sl=sl)
+    stub.replies = {"anna@groothandel.example": "Sounds interesting, can we talk?"}
+    l6_send.sync(cfg, conn, sl=sl, jev=JevClient(cfg.ai, session=StubJev()))
+    cid = conn.execute("SELECT contact_id FROM outbound").fetchone()[0]
+    dry = l7_handoff.respond(cfg, conn, cid, sl=sl)
+    assert not dry["sent"] and "Anna" in dry["body"]
+    out = l7_handoff.respond(cfg, conn, cid, sl=sl, send=True)
+    sent = [j for m, p, _, j in stub.calls if p.endswith("/reply-email-thread")]
+    assert out["sent"] and sent and "<br>" in sent[0]["email_body"] and sent[0]["add_signature"] is False
+    conn.execute("UPDATE replies SET category='unsubscribe'")
+    conn.commit()
+    with pytest.raises(RuntimeError):
+        l7_handoff.respond(cfg, conn, cid, sl=sl, send=True)

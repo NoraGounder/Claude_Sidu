@@ -58,7 +58,12 @@ class SmartleadClient:
                 continue
             if resp.status_code >= 400:
                 raise SmartleadError(f"Smartlead {method} {path} -> {resp.status_code}: {scrub(resp.text[:300])}")
-            return resp.json() if resp.text else {}
+            if not resp.text:
+                return {}
+            try:
+                return resp.json()
+            except ValueError:
+                return {"text": resp.text[:300]}   # e.g. reply-email-thread answers in plain text when queued
 
     # campaigns
     def create_campaign(self, name: str) -> int:
@@ -126,6 +131,18 @@ class SmartleadClient:
                 return data
             return data.get("history") or data.get("events") or data.get("data") or []
         return []
+
+    def reply_in_thread(self, campaign_id, stats_id: str, body_html: str, to_email: str | None = None,
+                        cc: str | None = None, reply_message_id: str | None = None,
+                        reply_time: str | None = None) -> dict:
+        """Reply inside a lead's thread (api-reference/campaigns/reply-email-thread); `to_email` may be
+        another person (a referral), with `cc` for the person who referred."""
+        body = {"email_stats_id": stats_id, "email_body": body_html, "add_signature": False}
+        for k, v in (("to_email", to_email), ("cc", cc), ("reply_message_id", reply_message_id),
+                     ("reply_email_time", reply_time)):
+            if v:
+                body[k] = v
+        return self._req("POST", f"/campaigns/{campaign_id}/reply-email-thread", json=body)
 
     def unsubscribe_lead(self, lead_id) -> dict:
         """Unsubscribe a lead from every current and future campaign in the account

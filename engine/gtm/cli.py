@@ -626,6 +626,23 @@ def cmd_rehearse(args) -> int:
     return 0
 
 
+def cmd_respond(args) -> int:
+    """Layer 7: answer a contact's latest reply in its Smartlead thread (dry run unless --send)."""
+    from gtm.layers import l7_handoff
+    from gtm.sources.smartlead import SmartleadError
+
+    cfg = load_client(args.client)
+    body = open(args.body_file, encoding="utf-8").read().strip() if args.body_file else None
+    try:
+        r = l7_handoff.respond(cfg, db.connect(), args.contact, body=body, to_email=args.to, cc=args.cc, send=args.send)
+    except (SmartleadError, RuntimeError) as exc:
+        print(f"Stopped: {exc}")
+        return 5
+    print(("Sent" if r["sent"] else "Would send") + f" to contact {args.contact}" + (" (another recipient)" if args.to else "")
+          + (" with a cc" if args.cc else "") + ":\n" + r["body"])
+    return 0
+
+
 def _backup_guard(client: str) -> bool:
     """With sending.yaml `require_backup: true`, push --live and start run only when the current
     database is backed up off-site (The Marble Jar D23). Without the key, nothing changes."""
@@ -854,6 +871,14 @@ def build_parser() -> argparse.ArgumentParser:
     rh.add_argument("--i-confirm", action="store_true", help="really create and start it (emails the seeds)")
     rh.add_argument("--cleanup", action="store_true", help="pause the rehearsal and remove its local rows")
     rh.set_defaults(func=cmd_rehearse)
+
+    rp = sub.add_parser("respond", help="Layer 7: answer a reply in its Smartlead thread (dry run unless --send)")
+    rp.add_argument("contact", type=int, help="contact id (shown in the brief file name)")
+    rp.add_argument("--body-file", help="text to send instead of the brief's suggested answer")
+    rp.add_argument("--to", help="send to another person (a referral) instead of the contact")
+    rp.add_argument("--cc", help="cc address, e.g. the person who referred")
+    rp.add_argument("--send", action="store_true", help="really send (otherwise prints what would be sent)")
+    rp.set_defaults(func=cmd_respond)
 
     bk = sub.add_parser("backup", help="encrypted backup of the database and private/ (off-site vault when set)")
     bk.add_argument("--keep", type=int, default=14, help="snapshots to keep (default 14)")

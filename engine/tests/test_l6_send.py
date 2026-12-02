@@ -53,10 +53,12 @@ class StubSmartlead:
             if status == "is_replied":
                 return Resp(200, {"data": [{"lead": {"id": 55, "email": e}} for e in self.replies]})
             return Resp(200, {"data": []})
+        if path.endswith("/reply-email-thread"):
+            return Resp(200, None) if False else Resp(200, {"ok": True})
         if path.endswith("/message-history"):
             email = list(self.replies)[0]
             return Resp(200, {"history": [{"type": "SENT", "email_body": "Hi"},
-                                          {"type": "REPLY", "time": "2026-11-20T10:00:00Z",
+                                          {"type": "REPLY", "time": "2026-11-20T10:00:00Z", "stats_id": "s-1", "message_id": "<m-1@x>",
                                            "email_body": self.replies[email]}]})
         if path.endswith("/settings") and method == "PATCH":
             return Resp(405, {"error": "use POST"})

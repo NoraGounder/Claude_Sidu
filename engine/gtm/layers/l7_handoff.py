@@ -242,3 +242,39 @@ def sync_crm(cfg: ClientConfig, conn, plan: CrmPlan, hs) -> dict:
         totals["updated"] += 1
     conn.commit()
     return totals
+
+
+def respond(cfg: ClientConfig, conn, contact_id: int, body: str | None = None, to_email: str | None = None,
+            cc: str | None = None, sl=None, send: bool = False) -> dict:
+    """Answer a contact's latest reply in its Smartlead thread, in the sender's name. Without `body`, the
+    brief's suggested first answer for the reply's category is used (with the booking link). Never answers
+    an unsubscribe or a complaint. With send=False it only returns what would be sent."""
+    from gtm.layers.l6_send import SUPPRESS
+    from gtm.sources.smartlead import SmartleadClient
+    row = conn.execute(
+        "SELECT o.smartlead_lead_id, cp.smartlead_id AS campaign, c.first_name, c.email, r.category"
+        " FROM outbound o JOIN campaigns cp ON cp.id=o.campaign_id JOIN contacts c ON c.id=o.contact_id"
+        " LEFT JOIN replies r ON r.contact_id=o.contact_id WHERE o.contact_id=? ORDER BY r.received_at DESC LIMIT 1",
+        (contact_id,)).fetchone()
+    if not row or not row["smartlead_lead_id"]:
+        raise RuntimeError("No Smartlead thread for this contact (run sync first).")
+    if row["category"] in SUPPRESS:
+        raise RuntimeError(f"Not answered: the reply is '{row['category']}'.")
+    text = body or suggested_reply(cfg, row["category"] or "interested", row["first_name"] or "")
+    if (db.suppressed_values(conn, cfg.slug, "email") & {(to_email or row["email"] or "").lower()}):
+        raise RuntimeError("The recipient is on the do-not-contact list.")
+    out = {"to": to_email or row["email"], "cc": cc, "body": text}
+    if not send:
+        return out | {"sent": False}
+    sl = sl or SmartleadClient()
+    history = sl.message_history(row["campaign"], row["smartlead_lead_id"])
+    last = next((m for m in reversed(history) if str(m.get("type", "")).upper() in ("REPLY", "RECEIVED")), None)
+    if not last:
+        raise RuntimeError("No reply found in the Smartlead thread.")
+    html = text.replace("\n", "<br>")
+    sl.reply_in_thread(row["campaign"], last.get("stats_id"), html, to_email=to_email, cc=cc,
+                       reply_message_id=last.get("message_id"), reply_time=last.get("time"))
+    run_id = db.start_run(conn, cfg.slug, "L7-respond", "smartlead", f"contact {contact_id}", 0.0,
+                          {"to_other": bool(to_email), "cc": bool(cc)})
+    db.finish_run(conn, run_id, "succeeded", 1, 0.0, "reply sent in thread")
+    return out | {"sent": True}
