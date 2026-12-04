@@ -227,6 +227,15 @@ first send.
   raised within `limits.yaml` (15 a day, 5 per mailbox). Would change: a bounce rate over 3% or a spam complaint
   (pause, `auto_pause`), or the first replies showing one country or segment converting better (E4).
 
+- **E26. Third mailbox linked (2026-12-04).** sid@quailworks.work reached 95% warm-up reputation and now sends for
+  both QWE campaigns (three quailworks.work mailboxes). The quailworks.dev mailboxes passed 14 days but are at 88-93%,
+  so they wait for 95% (the daily check links them when they get there). New leads a day stay at UK 1 and US 2: with
+  three mailboxes the cap is 15 a day (`limits.yaml`), and 15 / 4 emails shared by lead count (11 UK, 18 US) still
+  rounds to 1 and 2. The extra mailbox spreads the same volume thinner (about 4 a day each in week 3), which is
+  kinder to warm-up. Week 1 so far: 15 sent to 12 people, 1 bounce (an address MillionVerifier had rated
+  deliverable), 1 out-of-office, no other replies. Would change: the quailworks.dev mailboxes reaching 95% (then
+  the daily cap's mailbox share no longer limits, and the pace is set by `max_emails_per_day`).
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
