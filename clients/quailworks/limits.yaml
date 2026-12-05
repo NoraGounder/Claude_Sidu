@@ -31,6 +31,6 @@ sending:
   # 6 fresh brand mailboxes after 2-3 weeks of warm-up (decisions.md Q18-Q19). Ramp agreed in the plan:
   # week 1: 5 a day each (30); week 2: 10 (60); week 3 on: 15 (90), each step only if bounces stay under
   # 2% and there are no spam complaints. These values are week 1; Claude Code raises them per the ramp.
-  max_emails_per_day: 30
-  max_per_mailbox_per_day: 5
+  max_emails_per_day: 60          # week 2 from 7 December 2026, the user's say-so (Q56)
+  max_per_mailbox_per_day: 10
   max_contacts_per_account: 2

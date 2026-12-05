@@ -533,6 +533,13 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   companies it misses). Daily on weekdays: sync, handoff, CRM. Weekly: the signal routine (Q48). Would
   change: auto-pause (Q47) firing, or replies showing a different message works better.
 
+- **Q56. Ramp step 2 (2026-12-05, the user: "Yes go to 10").** Week 1 sent 36 emails to 29 people with no
+  bounce, unsubscribe or spam complaint, and all 8 mailboxes stayed at 98-100% warm-up reputation. From
+  Monday 7 December: 10 a day per mailbox, 60 a day in all (about 15 new companies a day, shared by region
+  size). Auto-pause (Q47) still stops a campaign on any complaint or more than 3% bounces. Next step (15 a
+  day) only with bounces under 2%, no complaints and the user's word. Would change: a complaint, bounces
+  over 2%, or a mailbox's reputation under 95%.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 Purchases now, in parallel with the first runs (they need a card):
