@@ -330,6 +330,10 @@ def cmd_sync(args) -> int:
         print(f"WARNING: {w}")
     for p in t.get("paused", []):
         print(f"PAUSED campaign {p}. Tell Sidarth; restart only with `start --i-confirm` after his OK.")
+    if t.get("mailboxes_unlinked"):
+        print(f"MAILBOXES unlinked (below the warm-up rule, still warming up): {', '.join(t['mailboxes_unlinked'])}")
+    if t.get("mailboxes_linked"):
+        print(f"MAILBOXES linked back (healthy again): {len(t['mailboxes_linked'])}")
     return 0
 
 

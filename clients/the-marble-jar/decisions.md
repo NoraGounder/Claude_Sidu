@@ -165,6 +165,15 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   after, word for word. Still needs his "go": uploading new leads, starting or restarting a campaign, new
   spend above the caps. Change if: an answer goes wrong, or Sidarth asks to approve answers again.
 
+## Mailboxes (2026-12-07, Sidarth's "go")
+
+- **D32. Only healthy mailboxes send.** On 7 December two marblejarhub.com mailboxes in the campaign had
+  fallen to 87% and 92% warm-up reputation (the rule to join is 95%), each still sending about 13 emails a
+  day. With Sidarth's go they were unlinked the same day; they keep warming up and are linked back once
+  they pass 95% again. The three getmarblejar.com mailboxes (98-100%) carry up to 45 emails a day, above
+  the planned 40. The engine can do this by itself (`sending.yaml mailbox_health: true`), but that stays
+  off until Sidarth approves it. Change if: sending volume falls below plan.
+
 ## Needed from Mithun (only what we cannot do for him)
 
 One message, at launch, a few minutes:

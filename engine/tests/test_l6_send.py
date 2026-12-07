@@ -425,3 +425,31 @@ def test_latest_reply_cuts_dutch_outlook_quote():
             "Verzonden: dinsdag 1 december 2026 09:03 Aan: Marc Onderwerp: admin work Hello Marc, I saw")
     text, _ = l6_send.latest_reply([{"type": "REPLY", "email_body": body}])
     assert text.endswith("Marc") and "Verzonden" not in text and "Hello Marc" not in text
+
+
+def test_mailbox_health_unlinks_weak_mailboxes_relinks_healthy_and_keeps_the_last(env):
+    """The Marble Jar D32: a linked mailbox below the warm-up rule leaves the campaign and keeps warming up;
+    a mailbox that passes again comes back; the last mailbox is never removed."""
+    def box(i, rep):
+        return {"id": i, "from_email": f"m{i}@tmj-mail.example", "message_per_day": 15, "is_smtp_success": True,
+                "is_imap_success": True, "warmup_details": {"status": "ACTIVE", "warmup_reputation": f"{rep}%"}}
+
+    class SL:
+        def __init__(self, boxes, linked):
+            self.boxes, self.linked, self.calls = boxes, set(linked), []
+        def email_accounts(self): return self.boxes
+        def campaign_email_accounts(self, cid): return [b for b in self.boxes if b["id"] in self.linked]
+        def link_email_accounts(self, cid, ids): self.calls.append(("link", ids)); self.linked |= set(ids)
+        def unlink_email_accounts(self, cid, ids): self.calls.append(("unlink", ids)); self.linked -= set(ids)
+
+    cfg = load_client(CLIENT)
+    sending = {"mailbox_domains": ["tmj-mail.example"], "min_warmup_reputation": 95, "mailbox_health": True}
+    camp = {"name": "TMJ | NL", "smartlead_id": 7}
+    sl, t = SL([box(1, 98), box(2, 87), box(3, 92), box(4, 96)], linked=[1, 2, 3]), {}
+    l6_send._mailbox_health(cfg, sending, camp, sl, t)
+    assert sl.calls == [("link", [4]), ("unlink", [2, 3])] and sl.linked == {1, 4}
+    assert t["mailboxes_unlinked"] == ["tmj-mail.example", "tmj-mail.example"]
+
+    sl, t = SL([box(1, 80)], linked=[1]), {}
+    l6_send._mailbox_health(cfg, sending, camp, sl, t)
+    assert sl.calls == [] and sl.linked == {1} and "none unlinked" in t["warnings"][0]

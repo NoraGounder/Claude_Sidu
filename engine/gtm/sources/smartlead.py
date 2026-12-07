@@ -88,6 +88,13 @@ class SmartleadClient:
     def link_email_accounts(self, campaign_id: int, account_ids: list[int]) -> dict:
         return self._req("POST", f"/campaigns/{campaign_id}/email-accounts", json={"email_account_ids": account_ids})
 
+    def unlink_email_accounts(self, campaign_id: int, account_ids: list[int]) -> dict:
+        return self._req("DELETE", f"/campaigns/{campaign_id}/email-accounts", json={"email_account_ids": account_ids})
+
+    def campaign_email_accounts(self, campaign_id: int) -> list[dict]:
+        data = self._req("GET", f"/campaigns/{campaign_id}/email-accounts")
+        return data if isinstance(data, list) else data.get("data") or []
+
     def campaigns(self) -> list[dict]:
         """Every campaign in the account: [{id, name, status, created_at, ...}]."""
         data = self._req("GET", "/campaigns")

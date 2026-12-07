@@ -379,7 +379,8 @@ def sync(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, jev: JevCli
     jev = jev or JevClient(cfg.ai)
     sender, _ = load_sender(cfg)
     totals = {"replies": 0, "needs_human": 0, "bounced": 0, "unsubscribed": 0, "categories": {}, "paused": []}
-    rule = load_sending(cfg).get("auto_pause") or {}
+    sending = load_sending(cfg)
+    rule = sending.get("auto_pause") or {}
     for camp in conn.execute("SELECT * FROM campaigns WHERE client=?", (cfg.slug,)).fetchall():
         complaints = 0
         by_email = {r["email"].lower(): dict(r) for r in conn.execute(
@@ -452,7 +453,37 @@ def sync(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, jev: JevCli
                 conn.execute("UPDATE campaigns SET status='PAUSED' WHERE id=?", (camp["id"],))
                 conn.commit()
                 totals["paused"].append(f"{camp['name']}: {why}")
+        if sending.get("mailbox_health") and camp["status"] == "ACTIVE":
+            _mailbox_health(cfg, sending, camp, sl, totals)
     return totals
+
+
+def _mailbox_health(cfg: ClientConfig, sending: dict, camp, sl: SmartleadClient, totals: dict) -> None:
+    """Optional (sending.yaml mailbox_health): keep an active campaign on healthy mailboxes only.
+    A linked mailbox that no longer passes `check_mailboxes` (e.g. warm-up reputation below
+    min_warmup_reputation) is unlinked and keeps warming up; one of the client's own mailboxes that
+    passes again is linked back. The last mailbox is never unlinked (that would stop the campaign
+    silently): it is reported instead. The Marble Jar D32."""
+    try:
+        linked = sl.campaign_email_accounts(camp["smartlead_id"])
+        ok, _ = check_mailboxes(cfg, sending, sl.email_accounts())
+    except SmartleadError as exc:
+        totals.setdefault("warnings", []).append(f"Mailbox check failed ({exc})")
+        return
+    linked_ids = {int(a["id"]) for a in linked}
+    names = {int(a["id"]): a.get("from_email") or a.get("id") for a in linked}
+    sick = sorted(linked_ids - set(ok))
+    back = sorted(set(ok) - linked_ids)
+    if sick and not (linked_ids - set(sick)) and not back:
+        totals.setdefault("warnings", []).append(
+            f"{camp['name']}: every linked mailbox is below the warm-up rule; none unlinked (it would stop sending)")
+        sick = []
+    if back:
+        sl.link_email_accounts(camp["smartlead_id"], back)
+        totals.setdefault("mailboxes_linked", []).extend(back)
+    if sick:
+        sl.unlink_email_accounts(camp["smartlead_id"], sick)
+        totals.setdefault("mailboxes_unlinked", []).extend(str(names.get(i, i)).rsplit("@", 1)[-1] for i in sick)
 
 
 # ---------- rehearsal (audit C5) ----------
