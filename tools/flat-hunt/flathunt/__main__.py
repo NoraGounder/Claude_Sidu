@@ -78,7 +78,7 @@ def cmd_run(args, cfg):
         if plausible and not it.get("detail_done") and details_left > 0 and it["source"] in DETAIL:
             extra = DETAIL[it["source"]].detail(cl, it)
             details_left -= 1
-            if extra and (extra.get("details_map") or extra.get("description") or it["source"] != "kleinanzeigen"):
+            if extra and (extra.get("details_map") or it["source"] != "kleinanzeigen"):
                 better_address = (extra.get("street") and extra["street"] != it.get("street")) or (extra.get("postcode") and not it.get("postcode"))
                 it.update(extra)
                 it["detail_done"] = True

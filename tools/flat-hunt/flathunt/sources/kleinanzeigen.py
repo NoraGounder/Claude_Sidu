@@ -5,7 +5,7 @@ import re
 
 from bs4 import BeautifulSoup
 
-from . import clean, date_de, num
+from . import clean, date_de, move_in_from_text, num
 
 BASE = "https://www.kleinanzeigen.de"
 
@@ -132,6 +132,10 @@ def parse_detail(html: str) -> dict:
             d["postcode"], d["city"] = m.group(1), m.group(2)
     desc = soup.select_one("#viewad-description-text")
     d["description"] = clean(desc.get_text(" ", strip=True))[:4000] if desc else ""
+    if not d.get("avail_from"):
+        av = move_in_from_text(d["description"])
+        if av:
+            d["avail_from"], d["avail_source"] = str(av), "description"
     flat = (d["description"] + " " + " ".join(f"{k} {v}" for k, v in details.items())).lower()
     d["furnished"] = bool(re.search(r"\bmöbliert|furnished", flat)) and "unmöbliert" not in flat
     if details.get("Tauschangebot", "").lower().startswith("tausch"):

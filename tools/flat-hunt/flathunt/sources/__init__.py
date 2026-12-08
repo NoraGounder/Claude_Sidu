@@ -40,5 +40,46 @@ def date_de(text: str | None) -> dt.date | None:
     return None
 
 
+MOVE_IN = re.compile(
+    r"(?:ab|zum|frei ab|verfügbar ab|bezugsfrei ab|bezugsfertig ab|einzug ab|available from|from)\s+(?:dem\s+)?"
+    r"(sofort|\d{1,2}\.\s+[a-zäö]+(?:\s+\d{4})?|\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?|(?:(anfang|mitte|ende)\s+)?([a-zäö]+)(?:\s+(\d{4}))?)"
+)
+
+
+def move_in_from_text(text: str | None, today: dt.date | None = None) -> dt.date | None:
+    """First move-in date stated in free text: 'ab Mitte Januar', 'bezugsfrei ab 01.02.2027'."""
+    if not text:
+        return None
+    today = today or dt.date.today()
+    for m in MOVE_IN.finditer(text.lower()):
+        tok = m.group(1)
+        if tok == "sofort":
+            return today
+        dm = re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?", tok)
+        dn = re.fullmatch(r"(\d{1,2})\.\s+([a-zäö]+)(?:\s+(\d{4}))?", tok)
+        if dn and dn.group(2) in MONTHS:
+            day, month = int(dn.group(1)), MONTHS[dn.group(2)]
+            year = int(dn.group(3)) if dn.group(3) else None
+        elif dm:
+            day, month = int(dm.group(1)), int(dm.group(2))
+            year = int(dm.group(3)) if dm.group(3) else None
+            if year and year < 100:
+                year += 2000
+        elif m.group(3) in MONTHS:
+            month, year = MONTHS[m.group(3)], int(m.group(4)) if m.group(4) else None
+            day = {"mitte": 15, "ende": 28}.get(m.group(2) or "", 1)
+        else:
+            continue
+        if not 1 <= month <= 12:
+            continue
+        if year is None:
+            year = today.year if month >= today.month else today.year + 1
+        try:
+            return dt.date(year, month, day)
+        except ValueError:
+            continue
+    return None
+
+
 def clean(text: str | None) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
