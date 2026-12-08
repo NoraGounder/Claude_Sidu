@@ -73,7 +73,7 @@ def cmd_run(args, cfg):
             return False
         if c["id"] in found_ids or c.get("commute_min") is None or not c.get("detail_done"):
             return True
-        return reader.enabled and "llm" not in c and c["commute_min"] <= near_enough
+        return reader.enabled and c.get("llm_key") != reader.key(c) and c["commute_min"] <= near_enough
 
     candidates = [c for c in st.active() if prefilter(c, cfg) and needs_work(c)]
     details_left = args.details

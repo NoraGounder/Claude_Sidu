@@ -39,12 +39,12 @@ def hook(it: dict, english: bool) -> str:
     if english:
         if cm:
             bits.append(f"The location suits me well: from here I can get to work in about {cm} minutes" + (f" via {stop}." if stop else "."))
-        if it.get("furnished"):
+        if it.get("furnished") and not re.search(r"furnish", " ".join(bits), re.I):
             bits.append("A furnished place is ideal for me.")
         return " ".join(bits) or "The location would suit my commute very well."
     if cm:
         bits.append(f"Die Lage passt für mich sehr gut: Von hier bin ich in etwa {cm} Minuten bei der Arbeit" + (f", und zur Haltestelle {stop} sind es nur {it['walk_to_stop']} Minuten zu Fuß." if stop and (it.get('walk_to_stop') or 99) <= 10 else "."))
-    if it.get("furnished"):
+    if it.get("furnished") and not re.search(r"möbliert", " ".join(bits)):
         bits.append("Dass die Wohnung möbliert ist, kommt mir sehr entgegen." if it.get("kind") != "wg" else "Dass das Zimmer möbliert ist, kommt mir sehr entgegen.")
     return " ".join(bits) or "Die Lage passt sehr gut zu meinem Arbeitsweg."
 

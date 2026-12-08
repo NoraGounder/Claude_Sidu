@@ -33,11 +33,11 @@ Today is {today}. Keys:
 "avail_from": "YYYY-MM-DD"|null   ("ab sofort" = today; a month alone = its 1st; "Mitte" = 15th; "Ende" = 28th; no year = the next such date)
 "avail_to": "YYYY-MM-DD"|null     end date of a fixed term or sublet, if any
 "anmeldung": "yes" | "no" | "unknown"   is registering one's address there (Wohnsitzanmeldung, KVR) possible?
-"who": "any" | "women_only" | "men_only" | "students_only" | "unknown"   who may apply
+"who": "any" | "women_only" | "men_only" | "students_only" | "unknown"   who may apply (students_only also for a student residence or Studentenwohnung that requires enrolment)
 "furnished": true | false | null
-"scam_signals": list of short English strings, ONLY for classic rental-fraud patterns: the landlord says they live abroad or cannot show the flat; money, deposit or ID asked before a viewing; keys sent by post or courier; payment through a booking platform's "escrow"; a sob story pushing for a quick transfer. A company, agency, furnished-room provider or platform (e.g. Spacest, HousingAnywhere, Wunderflats, Mr. Lodge) is NOT a scam signal, nor are its reference photos. Do not judge the price. Empty list if none.
+"scam_signals": list of short English strings, ONLY for classic rental-fraud patterns: the landlord says they live abroad or cannot show the flat; money, deposit or ID asked before a viewing; keys sent by post or courier; payment through a booking platform's "escrow"; a sob story pushing for a quick transfer. A company, agency, furnished-room provider or platform (e.g. Spacest, HousingAnywhere, Wunderflats, Mr. Lodge) is NOT a scam signal, nor are its reference photos. "Online-Besichtigung: nicht möglich" only means there is no virtual tour: not a signal. Do not judge the price. Empty list if none.
 "highlights": list of up to 3 short English strings a tenant would care about (e.g. "balcony", "new fitted kitchen", "3-person WG, professionals")
-"hook_de": one natural German sentence, at most 22 words, that a prospective tenant could write to show they read THIS listing; refer to one concrete detail of the flat or the flatmates (not price, not location, not commute); no greeting, do not start with "Ich bin"
+"hook_de": one natural German sentence, at most 22 words, that a prospective tenant could write to show they read THIS listing; refer to one concrete detail of the flat or the flatmates (not price, rental term, dates, location or commute); no greeting, do not start with "Ich bin"
 "hook_en": the same sentence in English"""
 
 PHONE = re.compile(r"(?<![\d.,])\+?\d[\d \t/()\-]{7,}\d(?!\d|[.,]\d)")
@@ -49,10 +49,9 @@ def mask(text: str) -> str:
 
 
 def listing_text(it: dict) -> str:
+    # only fields the sources set, never ones apply() changes: the text is the cache key
     lines = [f"Title: {it.get('title') or ''}"]
-    if it.get("rent"):
-        lines.append(f"Price shown on the card: {it['rent']:g} EUR ({it.get('rent_basis') or 'basis unknown'})")
-    for k in ("size_m2", "rooms", "district", "postcode", "city"):
+    for k in ("district", "postcode", "city"):
         if it.get(k):
             lines.append(f"{k}: {it[k]}")
     for k, v in (it.get("details_map") or {}).items():
@@ -126,13 +125,18 @@ class Reader:
         except (KeyError, IndexError, TypeError):
             return None
 
+    def key(self, it: dict) -> str:
+        """Changes when the listing text, the prompt or the model changes."""
+        return f"{it['id']}:{hashlib.sha1((SYSTEM + listing_text(it)).encode()).hexdigest()[:12]}:{self.model}"
+
     def read(self, it: dict) -> dict | None:
         """Return the extracted facts for a listing (cached), or None if the LLM step is off or failed."""
         if not self.enabled:
             return None
         text = listing_text(it)
-        key = f"{it['id']}:{hashlib.sha1((SYSTEM + text).encode()).hexdigest()[:12]}:{self.model}"
+        key = self.key(it)
         if self.st.cache_has("llm", key):
+            it["llm_key"] = key
             return self.st.cache_get("llm", key)
         if self.left <= 0 or self.spent >= self.max_usd:
             return None
@@ -140,6 +144,7 @@ class Reader:
         res = self._call(text)
         if res is not None:  # failures are not cached, so they are retried next run
             self.st.cache_put("llm", key, res)
+            it["llm_key"] = key
         return res
 
 
@@ -161,6 +166,8 @@ def apply(it: dict, x: dict | None) -> None:
     """Merge LLM facts into a listing. Parsed HTML fields win; the LLM fills gaps and adds flags."""
     if not x:
         return
+    for k in ("llm_scam", "highlights", "llm_hook_de", "llm_hook_en"):
+        it.pop(k, None)
     it["llm"] = x
     t = x.get("type")
     if t == "wanted":
