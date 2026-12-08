@@ -16,7 +16,7 @@ scrape  ->  enrich  ->  score  ->  digest + drafts  ->  you send  ->  track stat
 | Airport | Airport S-Bahn station to the home, Monday 08:00 | MVG journey planner |
 | Read | For listings within reach: warm rent, move-in date, Anmeldung, who may apply, wanted ads, scam signals, highlights, one personal sentence for the reply | Claude Haiku 5.5 via OpenRouter |
 | Score | 0–100 with hard filters and scam flags (below) | `config.yaml` |
-| Output | `out/latest.md` digest, `out/latest.json`, `out/drafts/*.txt` | local only |
+| Output | `out/outreach.md` send list (best drafted listings, links, German message to copy; `python -m flathunt outreach` rebuilds it), `out/latest.md` digest, `out/latest.json`, `out/drafts/*.txt` | local only |
 
 ## Setup
 

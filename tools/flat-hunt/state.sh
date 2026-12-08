@@ -42,7 +42,7 @@ case "${1:-}" in
     python3 -m flathunt state export "$STATE/state"
     [ -f profile.local.yaml ] && cp profile.local.yaml "$STATE/profile.local.yaml"
     mkdir -p "$STATE/out/digests"
-    for f in out/latest.md out/latest.json; do [ -f "$f" ] && cp "$f" "$STATE/out/"; done
+    for f in out/latest.md out/latest.json out/outreach.md; do [ -f "$f" ] && cp "$f" "$STATE/out/"; done
     if [ -d out/drafts ]; then rm -rf "$STATE/out/drafts" && cp -r out/drafts "$STATE/out/drafts"; fi
     find out -maxdepth 1 -name 'digest-*.md' -mtime -3 -exec cp {} "$STATE/out/digests/" \;
     cd "$STATE"

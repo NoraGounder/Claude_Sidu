@@ -132,6 +132,7 @@ def cmd_run(args, cfg):
             out_drafts[it["id"]] = text
             (ddir / f"{it['id'].replace(':', '_')}.txt").write_text(f"{it['url']}\n\n{text}")
             st.set_status(it["id"], "drafted")
+            it["status"] = "drafted"
     else:
         log("no profile.local.yaml: skipping reply drafts")
 
@@ -145,8 +146,34 @@ def cmd_run(args, cfg):
             "flags", "plus", "highlights", "anmeldung", "parts", "online_hours", "status", "provider", "source")
     (cfg["_out_dir"] / "latest.json").write_text(json.dumps([{k: it.get(k) for k in keep} for it in ranked], ensure_ascii=False, indent=1))
     log(f"{len(ranked)} ranked, {len(rejected)} rejected -> {cfg['_out_dir'] / 'latest.md'}")
+    log(f"send list -> {write_outreach(cfg, st, ranked)}")
     for it in ranked[:10]:
         print(f"{it['score']:5.1f}  {it.get('kind'):6} {it.get('rent_warm')}EUR  {it.get('commute_min')}min  {(it.get('district') or '')[:24]:24} {it['url']}")
+
+
+def write_outreach(cfg, st, ranked=None):
+    """out/outreach.md: drafted listings that still pass the filters, best first, with their messages."""
+    if ranked is None:
+        ranked = [it for it in st.active() if not it.get("rejects") and prefilter(it, cfg)]
+    ids = {x["id"] for x in ranked}
+    items = ranked + [x for x in st.by_status(report.SENT) if x["id"] not in ids]
+    ddir = cfg["_out_dir"] / "drafts"
+    texts = {}
+    for it in items:
+        if it.get("status") != "drafted":
+            continue
+        f = ddir / f"{it['id'].replace(':', '_')}.txt"
+        if f.exists():
+            texts[it["id"]] = f.read_text().split("\n\n", 1)[-1]
+        elif cfg["_has_profile"]:
+            texts[it["id"]] = drafts.render(it, cfg)
+    path = cfg["_out_dir"] / "outreach.md"
+    path.write_text(report.outreach(items, texts))
+    return path
+
+
+def cmd_outreach(args, cfg):
+    print(write_outreach(cfg, Store(cfg["_data_dir"] / "flathunt.db")))
 
 
 def cmd_status(args, cfg):
@@ -187,6 +214,7 @@ def main():
     lst = sub.add_parser("list")
     lst.add_argument("--status")
     sub.add_parser("ad")
+    sub.add_parser("outreach", help="rewrite out/outreach.md (send list) from the database, without scraping")
     sp = sub.add_parser("state", help="export or import the database as text (for a private git repo)")
     sp.add_argument("action", choices=("export", "import"))
     sp.add_argument("folder")
@@ -198,6 +226,8 @@ def main():
         cmd_status(args, cfg)
     elif args.cmd == "list":
         cmd_list(args, cfg)
+    elif args.cmd == "outreach":
+        cmd_outreach(args, cfg)
     elif args.cmd == "ad":
         print(drafts.wanted_ad(cfg))
     elif args.cmd == "state":
