@@ -103,6 +103,13 @@ prefs:
   last_mile_bike: true      # count a bike parked at the work-side station
   bike_last_mile_min: 6
 
+llm:                # reads listing text via OpenRouter (see flathunt/llm.py); FLATHUNT_LLM=0 turns it off
+  enabled: true
+  model: anthropic/claude-haiku-5.5   # $0.10 / $0.50 per million tokens: about $0.0003 per listing
+  max_per_run: 150
+  max_usd_per_run: 0.30
+  scam_penalty: 15                     # points off per listing the LLM flags as a likely scam
+
 scam:
   penalty: 35
   phrases:

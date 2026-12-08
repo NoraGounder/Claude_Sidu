@@ -12,7 +12,7 @@ import datetime as dt
 import json
 import sys
 
-from . import config, drafts, report
+from . import config, drafts, llm, report
 from .enrich import Enricher
 from .http import Client
 from .score import medians, score
@@ -64,8 +64,16 @@ def cmd_run(args, cfg):
     log(f"{len(new_ids)} new")
 
     en = Enricher(cl, st, cfg)
+    reader = llm.Reader(st, cfg)
+    near_enough = cfg["search"]["max_commute_min"] + 8
     found_ids = {it["id"] for it in found}
-    candidates = [c for c in st.active() if prefilter(c, cfg) and (c["id"] in found_ids or c.get("commute_min") is None or not c.get("detail_done"))]
+
+    def needs_work(c):
+        if c["id"] in found_ids or c.get("commute_min") is None or not c.get("detail_done"):
+            return True
+        return reader.enabled and "llm" not in c and c["commute_min"] <= near_enough
+
+    candidates = [c for c in st.active() if prefilter(c, cfg) and needs_work(c)]
     details_left = args.details
     log(f"{len(candidates)} candidates to enrich")
     for n, it in enumerate(candidates, 1):
@@ -88,11 +96,15 @@ def cmd_run(args, cfg):
                     en.geocode(it)
         en.commute(it)
         cm = it.get("commute_min")
-        if cm is not None and cm <= cfg["search"]["max_commute_min"] + 8:
+        if cm is not None and cm <= near_enough:
             en.supermarkets(it)
+        if plausible and (cm is None or cm <= near_enough) and (it.get("detail_done") or it["source"] not in DETAIL):
+            llm.apply(it, reader.read(it))
         st.save(it)
         st.commit()
 
+    if reader.enabled:
+        log(f"LLM: {reader.calls} listings read, ${reader.spent:.3f}")
     active = st.active()
     med = medians(active)
     ranked, rejected = [], []
@@ -123,7 +135,7 @@ def cmd_run(args, cfg):
     (cfg["_out_dir"] / "latest.md").write_text(md)
     keep = ("id", "score", "kind", "rent_warm", "size_m2", "district", "postcode", "street", "commute_min", "commute_pt",
             "commute_bike", "walk_to_stop", "first_stop", "supermarkets_600m", "avail_from", "avail_to", "url", "title",
-            "flags", "plus", "parts", "online_hours", "status", "provider", "source")
+            "flags", "plus", "highlights", "anmeldung", "parts", "online_hours", "status", "provider", "source")
     (cfg["_out_dir"] / "latest.json").write_text(json.dumps([{k: it.get(k) for k in keep} for it in ranked], ensure_ascii=False, indent=1))
     log(f"{len(ranked)} ranked, {len(rejected)} rejected -> {cfg['_out_dir'] / 'latest.md'}")
     for it in ranked[:10]:

@@ -34,7 +34,7 @@ def move_in(it: dict, cfg: dict) -> dt.date:
 
 
 def hook(it: dict, english: bool) -> str:
-    bits = []
+    bits = [it[f"llm_hook_{'en' if english else 'de'}"]] if it.get(f"llm_hook_{'en' if english else 'de'}") else []
     cm, stop = it.get("commute_min"), it.get("first_stop")
     if english:
         if cm:

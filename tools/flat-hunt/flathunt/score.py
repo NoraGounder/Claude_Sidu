@@ -100,6 +100,11 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
         if re.search(rule["pattern"], hay):
             rejects.append(rule["reason"])
 
+    if it.get("students_only") and "students only" not in rejects:
+        rejects.append("students only")
+    if it.get("anmeldung") == "no" and s.get("require_anmeldung") and "no Anmeldung" not in rejects:
+        rejects.append("no Anmeldung")
+
     warm, est = warm_rent(it)
     it["rent_warm"] = round(warm) if warm else None
     it["rent_estimated"] = est
@@ -183,8 +188,15 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
             if rule["label"] not in plus:
                 plus.append(rule["label"])
 
+    if it.get("anmeldung") == "yes" and "Anmeldung OK" not in plus:
+        bonus += 3
+        plus.append("Anmeldung OK")
+
     # scam signals
     penalty = 0
+    for sig in it.get("llm_scam") or []:
+        flags.append(f"SCAM? {sig}")
+        penalty = max(penalty, (cfg.get("llm") or {}).get("scam_penalty", 15))
     for phrase in cfg["scam"]["phrases"]:
         if phrase in txt:
             flags.append(f"SCAM? '{phrase}'")

@@ -13,6 +13,7 @@ scrape  ->  enrich  ->  score  ->  digest + drafts  ->  you send  ->  track stat
 | Geocode | Street or postcode to coordinates | OpenStreetMap Nominatim |
 | Commute | Door-to-door public transport time for a Monday 08:00 departure, plus an estimate with a bike parked at the work-side station | MVG journey planner |
 | Daily life | Supermarkets within 600 m, walk to the first stop | Nominatim, MVG |
+| Read | For listings within reach: warm rent, move-in date, Anmeldung, who may apply, wanted ads, scam signals, highlights, one personal sentence for the reply | Claude Haiku 5.5 via OpenRouter |
 | Score | 0–100 with hard filters and scam flags (below) | `config.yaml` |
 | Output | `out/latest.md` digest, `out/latest.json`, `out/drafts/*.txt` | local only |
 
@@ -52,6 +53,22 @@ Statuses: `new → drafted → contacted → replied → viewing → applied →
 Hard rejects: over budget, commute over the limit, free too late, sublet shorter than `min_months`, too small, women only, flatmate age range that excludes you, "no Anmeldung", swap offers, wanted ads.
 
 Scam flags (−35 points, shown in Notes): payment by Western Union or "Airbnb", keys by post, landlord abroad, deposit before viewing, rent per m² under 55 % of the median for that type, Kleinanzeigen accounts younger than 30 days. Never pay anything before you have seen the flat and signed a contract.
+
+## The LLM step
+
+The HTML parsers read the fixed fields. Free text ("ab Mitte Januar bezugsfrei", "KVR not possible",
+"nur an Studentinnen") is read by a small LLM through OpenRouter (`flathunt/llm.py`):
+
+- Only listings within reach are read (commute at most `max_commute_min` + 8), after the detail page.
+- Parsed HTML fields win; the LLM fills gaps (warm rent, dates) and adds rejects (wanted ad, women or
+  students only, no Anmeldung) and scam flags.
+- Its one sentence about the listing opens each reply draft, so the landlord sees you read the ad.
+- Only the listing text is sent, with phone numbers and e-mail addresses masked. Nothing from
+  `profile.local.yaml` is sent.
+- Cost: about $0.0004 per listing with `anthropic/claude-haiku-5.5` (reasoning off). Results are cached
+  per listing text. `llm.max_per_run` and `llm.max_usd_per_run` cap each run.
+- Key: in a Claude Code cloud session the proxy adds it; elsewhere set `OPENROUTER_API_KEY`.
+  `FLATHUNT_LLM=0` turns the step off.
 
 ## Why it drafts replies but does not send them
 

@@ -18,7 +18,7 @@ def _row(it: dict, i: int) -> str:
     if it.get("avail_to"):
         avail += f" to {it['avail_to']}"
     hot = " HOT" if (it.get("online_hours") is not None and it["online_hours"] <= 6) else ""
-    notes = ", ".join((it.get("plus") or []) + (it.get("flags") or []))
+    notes = ", ".join((it.get("plus") or []) + (it.get("highlights") or []) + (it.get("flags") or []))
     return (f"| {i} | **{it['score']:.0f}**{hot} | {KIND.get(it.get('kind'), '?')} | {rent} | {size} | {where} | "
             f"{commute} | {avail} | [{(it.get('title') or '')[:48]}]({it['url']}) | {notes} |")
 
