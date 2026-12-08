@@ -44,7 +44,10 @@ class Store:
         ts = now()
         if row:
             old = json.loads(row[0])
-            merged = {**old, **{k: v for k, v in item.items() if v not in (None, "", [])}}
+            fresh = {k: v for k, v in item.items() if v not in (None, "", [])}
+            if old.get("detail_done"):  # the listing page is more accurate than the search card
+                fresh = {k: v for k, v in fresh.items() if k in ("title", "online", "posted_at", "url", "snippet")}
+            merged = {**old, **fresh}
             self.db.execute("UPDATE listings SET data=?, last_seen=? WHERE id=?", (json.dumps(merged, ensure_ascii=False), ts, item["id"]))
             return False
         self.db.execute(

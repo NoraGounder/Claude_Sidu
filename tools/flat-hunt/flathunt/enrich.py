@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+import re
 from zoneinfo import ZoneInfo
 
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
@@ -34,8 +35,10 @@ class Enricher:
         if self.st.cache_has("geo", q):
             return self.st.cache_get("geo", q)
         r = self.c.get(NOMINATIM, api=True, delay=1.2, params={"q": q, "format": "json", "limit": 1, "countrycodes": "de"})
+        if r is None or r.status_code != 200:
+            return None  # transient: try again next run
         val = None
-        if r is not None and r.status_code == 200 and r.json():
+        if r.json():
             hit = r.json()[0]
             val = [float(hit["lat"]), float(hit["lon"])]
         self.st.cache_put("geo", q, val)
@@ -43,6 +46,10 @@ class Enricher:
 
     def geocode(self, it: dict):
         street, pc, district = it.get("street"), it.get("postcode"), it.get("district") or ""
+        if street and re.search(r"besichtigung|auf anfrage|on request", street, re.I):
+            street = None
+        if re.search(r"zimmer|wohnung|\bwg\b", it.get("city") or "", re.I):
+            it["city"] = "München"
         munich = (pc or "").startswith(("80", "81")) or "münchen" in (it.get("city") or "").lower() and not pc
         if munich:
             city = "München"
@@ -81,7 +88,9 @@ class Enricher:
             "transportTypes": "SCHIFF,RUFTAXI,BAHN,UBAHN,TRAM,SBAHN,BUS,REGIONAL_BUS",
         })
         best = None
-        if r is not None and r.status_code == 200:
+        if r is None or r.status_code != 200:
+            return None  # transient: not cached
+        if r.status_code == 200:
             try:
                 conns = r.json()
             except ValueError:
@@ -152,9 +161,9 @@ class Enricher:
                 "q": "supermarket", "format": "json", "limit": 40, "bounded": 1,
                 "viewbox": f"{lon - dlon},{lat + dlat},{lon + dlon},{lat - dlat}",
             })
-            hits = []
-            if r is not None and r.status_code == 200:
-                hits = [[float(h["lat"]), float(h["lon"]), h.get("name") or ""] for h in r.json()]
+            if r is None or r.status_code != 200:
+                return
+            hits = [[float(h["lat"]), float(h["lon"]), h.get("name") or ""] for h in r.json()]
             self.st.cache_put("poi", key, hits)
         dists = sorted((haversine_km((lat, lon), (h[0], h[1])) * 1000, h[2]) for h in hits)
         it["supermarkets_600m"] = sum(1 for d, _ in dists if d <= 600)
