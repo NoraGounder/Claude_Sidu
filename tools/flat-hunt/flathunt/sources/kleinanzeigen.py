@@ -1,6 +1,7 @@
 """Kleinanzeigen: public search result pages and ad pages (read only, no messaging)."""
 from __future__ import annotations
 
+import html as html_lib
 import re
 
 from bs4 import BeautifulSoup
@@ -88,6 +89,46 @@ def search(client, cfg) -> list[dict]:
     return items
 
 
+LOCALIZED = re.compile(r'"localizedValue":\[0,"([^"]*)"\],"localizedName":\[0,"([^"]*)"\]')
+ATTR_BLOCK = re.compile(r'"((?:[a-z_]+_[bdis]:[^|"]*\|)+[a-z_]+_[bdis]:[^|"]*)"')
+ATTR_NAMES = {"warmmiete_i": "Warmmiete", "nebenkosten_i": "Nebenkosten", "heizkosten_i": "Heizkosten",
+              "qm_d": "Wohnfläche", "zimmer_d": "Zimmer", "kaution_i": "Kaution"}
+
+
+def tracking_attrs(html: str) -> dict:
+    """The ad's attributes from the page's tracking data ('warmmiete_i:817|zimmer_d:1.5|...').
+
+    Present in every page layout, so it backs up the visible details list, which some layouts lack."""
+    m = ATTR_BLOCK.search(html)
+    if not m:
+        return {}
+    out = {}
+    for part in m.group(1).split("|"):
+        k, _, v = part.partition(":")
+        out[k] = v
+    return out
+
+
+def localized_attrs(page: str) -> dict:
+    """Details as embedded in the newer page layout, which has no visible details list."""
+    if "localizedName" not in page:
+        return {}
+    out: dict = {}
+    for val, name in LOCALIZED.findall(html_lib.unescape(page)):
+        out.setdefault(name, val)  # the ad itself comes first, recommendations later
+    return out
+
+
+def _details_from_attrs(a: dict) -> dict:
+    d = {}
+    for k, name in ATTR_NAMES.items():
+        if a.get(k):
+            d[name] = a[k].replace(".", ",") + (" m²" if k == "qm_d" else "" if k == "zimmer_d" else " €")
+    if a.get("verfuegbary_i"):
+        d["Verfügbar ab"] = f"01.{int(a.get('verfuegbarm_i') or 1):02d}.{a['verfuegbary_i']}"
+    return d
+
+
 def parse_detail(html: str) -> dict:
     soup = BeautifulSoup(html, "lxml")
     d: dict = {}
@@ -97,6 +138,24 @@ def parse_detail(html: str) -> dict:
         key = clean(li.get_text(" ", strip=True).replace(val.get_text(" ", strip=True), "")) if val else ""
         if val:
             details[key] = clean(val.get_text(" ", strip=True))
+    for k, v in localized_attrs(html).items():
+        details.setdefault(k, v)
+    attrs = tracking_attrs(html)
+    for k, v in _details_from_attrs(attrs).items():
+        details.setdefault(k, v)
+    if "Verfügbar ab" not in details:
+        y = re.search(r'"Verfuegbar_ab_Jahr":"(\d{4})"', html)
+        m = re.search(r'"Verfuegbar_ab_Monat":"(\d{1,2})"', html)
+        if y:
+            details["Verfügbar ab"] = f"01.{int(m.group(1)) if m else 1:02d}.{y.group(1)}"
+    if attrs.get("swap_s") == "t":
+        d["swap"] = True
+    if re.search(r'"Angebotstyp":"Gesuch"', html):
+        d["is_wanted_ad"] = True
+    if not soup.select_one("#viewad-locality"):
+        m = re.search(r'"plz":"(\d{5})"', html)
+        if m:
+            d["postcode"] = m.group(1)
     d["details_map"] = details
     warm = details.get("Warmmiete")
     nk = details.get("Nebenkosten")
@@ -123,7 +182,9 @@ def parse_detail(html: str) -> dict:
                 d["avail_to"] = str(until)
     street = soup.select_one("#street-address")
     if street:
-        d["street"] = clean(street.get_text(" ", strip=True)).rstrip(",")
+        st = clean(street.get_text(" ", strip=True)).rstrip(",")
+        if re.search(r"[A-Za-zÄÖÜäöüß]{3}", st):  # not a phone number typed into the street field
+            d["street"] = st
     loc = soup.select_one("#viewad-locality")
     if loc:
         lt = clean(loc.get_text(" ", strip=True))

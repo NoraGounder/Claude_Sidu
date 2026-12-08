@@ -69,6 +69,8 @@ def cmd_run(args, cfg):
     found_ids = {it["id"] for it in found}
 
     def needs_work(c):
+        if c.get("commute_note") == "too far to route":
+            return False
         if c["id"] in found_ids or c.get("commute_min") is None or not c.get("detail_done"):
             return True
         return reader.enabled and "llm" not in c and c["commute_min"] <= near_enough

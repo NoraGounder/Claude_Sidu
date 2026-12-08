@@ -35,7 +35,7 @@ Today is {today}. Keys:
 "anmeldung": "yes" | "no" | "unknown"   is registering one's address there (Wohnsitzanmeldung, KVR) possible?
 "who": "any" | "women_only" | "men_only" | "students_only" | "unknown"   who may apply
 "furnished": true | false | null
-"scam_signals": list of short English strings, empty if none (landlord abroad, pay or deposit before viewing, keys by post, contact only via WhatsApp/e-mail to a stranger, rent far below the Munich market)
+"scam_signals": list of short English strings, ONLY for classic rental-fraud patterns: the landlord says they live abroad or cannot show the flat; money, deposit or ID asked before a viewing; keys sent by post or courier; payment through a booking platform's "escrow"; a sob story pushing for a quick transfer. A company, agency, furnished-room provider or platform (e.g. Spacest, HousingAnywhere, Wunderflats, Mr. Lodge) is NOT a scam signal, nor are its reference photos. Do not judge the price. Empty list if none.
 "highlights": list of up to 3 short English strings a tenant would care about (e.g. "balcony", "new fitted kitchen", "3-person WG, professionals")
 "hook_de": one natural German sentence, at most 22 words, that a prospective tenant could write to show they read THIS listing; refer to one concrete detail of the flat or the flatmates (not price, not location, not commute); no greeting, do not start with "Ich bin"
 "hook_en": the same sentence in English"""
@@ -131,7 +131,7 @@ class Reader:
         if not self.enabled:
             return None
         text = listing_text(it)
-        key = f"{it['id']}:{hashlib.sha1(text.encode()).hexdigest()[:12]}:{self.model}"
+        key = f"{it['id']}:{hashlib.sha1((SYSTEM + text).encode()).hexdigest()[:12]}:{self.model}"
         if self.st.cache_has("llm", key):
             return self.st.cache_get("llm", key)
         if self.left <= 0 or self.spent >= self.max_usd:

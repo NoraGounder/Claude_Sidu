@@ -41,7 +41,7 @@ def date_de(text: str | None) -> dt.date | None:
 
 
 MOVE_IN = re.compile(
-    r"(?:ab|zum|frei ab|verfügbar ab|bezugsfrei ab|bezugsfertig ab|einzug ab|available from|from)\s+(?:dem\s+)?"
+    r"(?:ab|zum|frei ab|verfügbar ab|bezugsfrei ab|bezugsfertig ab|einzug ab|available from|from):?\s+(?:dem\s+)?"
     r"(sofort|\d{1,2}\.\s+[a-zäö]+(?:\s+\d{4})?|\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?|(?:(anfang|mitte|ende)\s+)?([a-zäö]+)(?:\s+(\d{4}))?)"
 )
 
