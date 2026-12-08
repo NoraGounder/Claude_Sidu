@@ -42,21 +42,32 @@ class Enricher:
         return val
 
     def geocode(self, it: dict):
-        city = "München" if not it.get("city") or "münchen" in (it.get("city") or "").lower() else it["city"].split(" - ")[0]
-        street, pc, district = it.get("street"), it.get("postcode"), it.get("district")
+        street, pc, district = it.get("street"), it.get("postcode"), it.get("district") or ""
+        munich = (pc or "").startswith(("80", "81")) or "münchen" in (it.get("city") or "").lower() and not pc
+        if munich:
+            city = "München"
+        elif it.get("city") and "münchen" not in it["city"].lower():
+            city = it["city"].split(" - ")[0]
+        else:
+            city = district.split("-")[0] if district else ""
         tries = []
         if street:
-            tries.append((f"{street}, {pc + ' ' if pc else ''}{city}", "street"))
+            tries.append((f"{street}, {pc + ' ' if pc else ''}{city}".strip(", "), "street"))
         if pc:
-            tries.append((f"{pc} {city}", "postcode"))
+            tries.append((f"{pc} {city}".strip(), "postcode"))
         if district:
-            tries.append((f"{district.split('-')[0]}, {city}", "district"))
+            tries.append((f"{district.split('-')[0]}, {city or 'Bayern'}", "district"))
         for q, precision in tries:
             hit = self._nominatim(q)
             if hit:
                 it["lat"], it["lon"], it["geo_precision"] = hit[0], hit[1], precision
                 return
         it["geo_precision"] = None
+
+    def crow_km(self, it: dict) -> float | None:
+        if not self.work.get("lat") or it.get("lat") is None:
+            return None
+        return round(haversine_km((it["lat"], it["lon"]), (self.work["lat"], self.work["lon"])), 1)
 
     # commute
     def _route(self, origin: tuple[float, float], dest: tuple[float, float]):

@@ -12,7 +12,7 @@ BASE = "https://www.kleinanzeigen.de"
 
 def _kind(cat: str, title: str, rooms: float | None) -> str:
     t = (title or "").lower()
-    if cat == "199" and re.search(r"\bwg\b|zimmer in|mitbewohner|wg-zimmer|room in", t):
+    if re.search(r"\bwg\b|wg-zimmer|mitbewohner|room in|zimmer in (einer|meiner|unserer|der) ", t) or (cat == "199" and "zimmer" in t and "wohnung" not in t):
         return "wg"
     if rooms is None:
         return "wg" if re.search(r"\bwg\b|wg-zimmer|mitbewohner", t) else "unknown"

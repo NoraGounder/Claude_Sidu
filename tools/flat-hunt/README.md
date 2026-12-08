@@ -8,7 +8,7 @@ scrape  ->  enrich  ->  score  ->  digest + drafts  ->  you send  ->  track stat
 
 | Stage | What happens | Source |
 |---|---|---|
-| Scrape | Newest WG rooms, 1-room and larger flats | WG-Gesucht (Munich), Kleinanzeigen (Germering +10 km, Munich) |
+| Scrape | Newest WG rooms, 1-room and larger flats | WG-Gesucht (Munich), Kleinanzeigen (Germering +10 km, Munich), Facebook groups (via Firecrawl) |
 | Detail | Opens the listing page: warm rent, deposit, dates, address, flatmate wishes, full text | same sites |
 | Geocode | Street or postcode to coordinates | OpenStreetMap Nominatim |
 | Commute | Door-to-door public transport time for a Monday 08:00 departure, plus an estimate with a bike parked at the work-side station | MVG journey planner |
@@ -57,14 +57,24 @@ Scam flags (−35 points, shown in Notes): payment by Western Union or "Airbnb",
 
 WG-Gesucht's robots.txt disallows its message-sending page, and both sites ban accounts that message automatically. In Munich a flat gets dozens of replies within hours, so what wins is a fast, specific, personal message. The pipeline does the finding, ranking and first draft. You add one personal line and press send. That takes about a minute per listing.
 
-## Sources not covered, and what to do instead
+## Sources
 
-| Source | Status | Workaround |
+| Source | How | Notes |
 |---|---|---|
-| ImmobilienScout24 | Blocks scripts (HTTP 401) | Save a search in the app with instant push alerts |
-| Immowelt / Immonet | Blocks scripts (HTTP 403) | Saved search with email alerts |
-| Facebook groups | Login wall; automation breaks Meta's terms | Post the `ad` text by hand in a few Munich housing and expat groups |
+| WG-Gesucht | Public search and listing pages, read directly | Free. Main source for WG rooms |
+| Kleinanzeigen | Public search and ad pages, read directly | Free |
+| Facebook groups | Firecrawl provider `scrapecreators / facebook/group-posts`, called by Claude; saved JSON goes to `--facebook-json` | Public groups only. About 1 Firecrawl credit per 3 posts. Mostly noise (wanted ads, sales), so the parser rejects most posts |
+| ImmobilienScout24 | Not scraped: it blocks scripts, and getting around that is off the table | Saved search with instant email alerts, read through the Gmail connector (parser to be built once Gmail is connected) |
+| Immowelt / Immonet | Not scraped (HTTP 403) | Same approach as ImmoScout if needed |
 | Wunderflats, Mr. Lodge, HousingAnywhere | Reachable, not built yet | Furnished mid-term flats; check that registering your address (Anmeldung) is allowed |
+
+### Facebook in a Claude run
+
+1. For each group in `config.yaml → sources.facebook.groups`, call the Firecrawl tool `alexandria_library_read` with `{"provider": "scrapecreators", "capability": "facebook/group-posts", "options": {"url": GROUP, "sort_by": "CHRONOLOGICAL"}}`. Up to 10 groups fit in one call.
+2. Keep only posts that offer a room or flat in the Munich area. Write them to `data/fb_posts.json` as `{group_url: [{"id", "url", "creation_time", "text"}]}`. Leave out phone numbers and names.
+3. `python -m flathunt run --facebook-json data/fb_posts.json`
+
+Posts hold other people's names and phone numbers. They stay in `data/`, which is gitignored.
 
 ## Running it on a schedule
 

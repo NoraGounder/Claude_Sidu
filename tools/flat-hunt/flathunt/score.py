@@ -42,6 +42,12 @@ def medians(items: list[dict]) -> dict:
 
 
 def online_hours(it: dict) -> float | None:
+    if it.get("posted_at"):
+        try:
+            ts = dt.datetime.fromisoformat(it["posted_at"].replace("Z", "+00:00"))
+            return (dt.datetime.now(dt.timezone.utc) - ts).total_seconds() / 3600
+        except ValueError:
+            pass
     t = (it.get("online") or "").lower()
     m = re.search(r"(\d+)\s*(min|std|stund|tag|sek)", t)
     if not m:
@@ -74,6 +80,12 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
         rejects.append("wanted ad")
     if it.get("swap"):
         rejects.append("swap offer")
+    if it.get("for_sale"):
+        rejects.append("for sale or commercial")
+    if it.get("short_weeks") and it["short_weeks"] < 4.3 * s["min_months"]:
+        rejects.append(f"only {it['short_weeks']} weeks")
+    if it.get("elsewhere"):
+        rejects.append("not in the Munich area")
     if it.get("women_only"):
         rejects.append("women only")
     age = me.get("age")
@@ -113,8 +125,11 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
             flags.append(f"temporary, {months:.0f} months")
 
     cm = it.get("commute_min")
-    if cm is not None and cm > s["max_commute_min"]:
+    rough = it.get("geo_precision") in ("postcode", "district")
+    if cm is not None and cm > s["max_commute_min"] + (6 if rough else 0):
         rejects.append(f"commute {cm} min")
+    if rough and cm is not None:
+        flags.append("commute ±6 min (no street given)")
     if it.get("commute_note") == "too far to route":
         rejects.append(f"{it.get('crow_km')} km from work")
 
@@ -148,8 +163,11 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
 
     if move_in is None:
         timing = 0.5
-    elif s["earliest_move_in"] <= move_in <= s["latest_move_in"]:
+    elif s["earliest_move_in"] <= move_in <= s.get("ideal_move_in_by", s["latest_move_in"]):
         timing = 1.0
+    elif move_in <= s["latest_move_in"]:
+        timing = 0.5
+        flags.append(f"free from {move_in}")
     elif move_in < s["earliest_move_in"]:
         timing = 0.7
         flags.append(f"free from {move_in}: ask for 1 Jan")

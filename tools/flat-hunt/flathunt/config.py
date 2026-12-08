@@ -27,7 +27,7 @@ def load(config_path: str | None = None, profile_path: str | None = None) -> dic
     profile = yaml.safe_load(prof_file.read_text()) if prof_file.exists() else {}
     cfg = _merge(cfg, profile or {})
     cfg["_has_profile"] = bool(profile)
-    for key in ("earliest_move_in", "latest_move_in"):
+    for key in ("earliest_move_in", "ideal_move_in_by", "latest_move_in"):
         v = cfg["search"].get(key)
         if isinstance(v, str):
             cfg["search"][key] = dt.date.fromisoformat(v)

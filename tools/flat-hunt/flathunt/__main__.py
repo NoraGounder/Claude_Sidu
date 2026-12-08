@@ -16,7 +16,7 @@ from . import config, drafts, report
 from .enrich import Enricher
 from .http import Client
 from .score import medians, score
-from .sources import kleinanzeigen, wggesucht
+from .sources import facebook, kleinanzeigen, wggesucht
 from .store import STATUSES, Store
 
 SOURCES = {"wggesucht": wggesucht, "kleinanzeigen": kleinanzeigen}
@@ -31,7 +31,7 @@ def prefilter(it: dict, cfg: dict) -> bool:
     """Cheap checks before spending requests on detail pages and routing."""
     s = cfg["search"]
     kind = it.get("kind") if it.get("kind") in s["max_rent"] else "studio"
-    if it.get("kind") == "house" or it.get("is_wanted_ad"):
+    if it.get("kind") == "house" or it.get("is_wanted_ad") or it.get("for_sale") or it.get("elsewhere"):
         return False
     rent = it.get("rent")
     if rent and rent > s["max_rent"][kind] * (1.0 if it.get("rent_basis") == "warm" else 0.95):
@@ -48,12 +48,16 @@ def cmd_run(args, cfg):
     cl = Client()
     found = []
     for name, mod in SOURCES.items():
-        if not cfg["sources"].get(name, {}).get("enabled"):
+        if args.no_scrape or not cfg["sources"].get(name, {}).get("enabled"):
             continue
         if args.pages:
             cfg["sources"][name]["pages"] = args.pages
         got = mod.search(cl, cfg)
         log(f"{name}: {len(got)} listings")
+        found += got
+    if args.facebook_json:
+        got = facebook.load(args.facebook_json)
+        log(f"facebook: {len(got)} posts from {args.facebook_json}")
         found += got
     new_ids = {it["id"] for it in found if st.upsert(it)}
     st.commit()
@@ -67,22 +71,22 @@ def cmd_run(args, cfg):
     for n, it in enumerate(candidates, 1):
         if n % 25 == 0:
             log(f"enriched {n}/{len(candidates)}")
-        en.geocode(it)
-        en.commute(it)
-        cm = it.get("commute_min")
-        near_enough = cm is None or cm <= cfg["search"]["max_commute_min"]
-        if near_enough and not it.get("detail_done") and details_left > 0:
+        if it.get("geo_precision") is None or not it.get("lat"):
+            en.geocode(it)
+        crow = en.crow_km(it)
+        plausible = crow is None or crow <= cfg["search"]["max_crow_km"]
+        if plausible and not it.get("detail_done") and details_left > 0 and it["source"] in DETAIL:
             extra = DETAIL[it["source"]].detail(cl, it)
             details_left -= 1
             if extra:
-                if extra.get("street") and extra.get("street") != it.get("street") or extra.get("postcode") and not it.get("postcode"):
-                    it.update(extra)
-                    en.geocode(it)
-                    en.commute(it)
-                else:
-                    it.update(extra)
+                better_address = (extra.get("street") and extra["street"] != it.get("street")) or (extra.get("postcode") and not it.get("postcode"))
+                it.update(extra)
                 it["detail_done"] = True
-        if near_enough:
+                if better_address:
+                    en.geocode(it)
+        en.commute(it)
+        cm = it.get("commute_min")
+        if cm is not None and cm <= cfg["search"]["max_commute_min"] + 8:
             en.supermarkets(it)
         st.save(it)
         st.commit()
@@ -144,8 +148,10 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--pages", type=int, help="result pages per search (default from config)")
-    r.add_argument("--details", type=int, default=40, help="max listing pages to open this run")
+    r.add_argument("--details", type=int, default=80, help="max listing pages to open this run")
     r.add_argument("--drafts", type=int, default=5, help="replies to draft for the best new listings")
+    r.add_argument("--facebook-json", help="posts saved from the Firecrawl facebook/group-posts provider")
+    r.add_argument("--no-scrape", action="store_true", help="skip WG-Gesucht and Kleinanzeigen (rescore, or Facebook only)")
     s = sub.add_parser("status")
     s.add_argument("id")
     s.add_argument("status", choices=STATUSES)

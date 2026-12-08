@@ -45,11 +45,14 @@ def digest(ranked: list[dict], rejected: list[dict], new_ids: set[str], drafts: 
         for lid, text in drafts.items():
             it = next(x for x in ranked if x["id"] == lid)
             lines += [f"### {it['score']:.0f}: {it.get('title')}", f"{it['url']}", "", "```text", text.strip(), "```", ""]
+    import re as _re
+    groups = [(r"^rent ", "over budget"), (r"^commute ", "commute over the limit"), (r"km from work", "too far from work"),
+              (r"m2 too small", "too small"), (r"^free from", "free too late"), (r"^only ", "sublet too short"),
+              (r"aged", "flatmate age range")]
     reasons: dict[str, int] = {}
     for it in rejected:
-        for r in it.get("rejects", [])[:1]:
-            key = r.split(" ")[0] if r[0].isalpha() else r
-            key = {"rent": "over budget", "commute": "commute too long", "free": "free too late", "only": "too short"}.get(key, r if len(r) < 30 else key)
+        for r in (it.get("rejects") or ["filtered before scoring"])[:1]:
+            key = next((label for pat, label in groups if _re.search(pat, r)), r)
             reasons[key] = reasons.get(key, 0) + 1
     lines += ["", "## Why listings were rejected", ""] + [f"- {k}: {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1])]
     return "\n".join(lines) + "\n"

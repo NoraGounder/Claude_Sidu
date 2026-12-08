@@ -11,7 +11,8 @@ search:
     flat: 1700
   min_size_m2: {wg: 12, studio: 22, flat: 35}
   earliest_move_in: 2026-12-15
-  latest_move_in: 2027-02-15
+  ideal_move_in_by: 2027-01-31     # full timing points up to here
+  latest_move_in: 2027-02-28       # hard limit
   min_months: 4                    # reject sublets shorter than this
   max_commute_min: 40              # door to door, hard limit
   target_commute_min: 25           # full commute points at or below this
@@ -31,6 +32,16 @@ sources:
       - "https://www.kleinanzeigen.de/s-wohnung-mieten/muenchen/{page}c203l6411"
       - "https://www.kleinanzeigen.de/s-auf-zeit-wg/muenchen/{page}c199l6411"
     pages: 2
+  facebook:
+    enabled: true                  # fetched by Claude via Firecrawl (public groups only), see README
+    pages_per_group: 2             # 3 posts per page
+    groups:
+      - https://www.facebook.com/groups/wohnungen.in.muenchen/
+      - https://www.facebook.com/groups/1750863034925095/
+      - https://www.facebook.com/groups/674917602699325/
+      - https://www.facebook.com/groups/1518756765058037/
+      - https://www.facebook.com/groups/245226895508982/
+      - https://www.facebook.com/groups/wg.und.wohnung.muenchen/
 
 # Area character for "not isolated, people around, easy shopping".
 # Keys are matched case-insensitively against district text and postcodes.
@@ -119,9 +130,9 @@ text_rules:
     - {pattern: "nur (für )?frauen|nur weiblich|female only|women only|mitbewohnerin gesucht|suche (ich )?eine (neue )?mitbewohnerin|frauen-wg|frauen wg|nur an frauen", reason: "women only"}
     - {pattern: "wohnungstausch|tauschwohnung|tausche", reason: "swap offer"}
     - {pattern: "\\bsuche\\b.*(wohnung|zimmer)|\\bgesuch\\b", reason: "wanted ad, not an offer", title_only: true}
-    - {pattern: "keine (wohnsitz)?anmeldung|anmeldung (ist )?nicht möglich|no registration|registration not possible", reason: "no Anmeldung", needs: require_anmeldung}
+    - {pattern: "keine (wohnsitz)?anmeldung|anmeldung (ist )?nicht möglich|no registration|registration (is )?not possible|kvr\\W{0,3}(is )?(not possible|nicht möglich|no\\b|not available)|no kvr|without kvr|anmeldung\\W{0,3}(no|nein|not possible)\\b", reason: "no Anmeldung", needs: require_anmeldung}
     - {pattern: "nur für studierende|nur studenten|students only|nur an studenten", reason: "students only"}
   positive:
-    - {pattern: "anmeldung (ist )?möglich|wohnsitzanmeldung möglich|registration possible|anmeldung inklusive", label: "Anmeldung OK", points: 3}
+    - {pattern: "anmeldung (ist )?möglich|wohnsitzanmeldung möglich|registration (is )?possible|anmeldung inklusive|kvr\\W{0,3}(is )?(possible|möglich|yes|available)|with kvr|kvr registration", label: "Anmeldung OK", points: 3}
     - {pattern: "berufstätig|professionals|young professional", label: "wants professionals", points: 2}
     - {pattern: "möbliert|furnished", label: "furnished", points: 0}
