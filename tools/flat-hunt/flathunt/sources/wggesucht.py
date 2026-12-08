@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sys
 
 from bs4 import BeautifulSoup
 
@@ -85,9 +86,12 @@ def search(client, cfg) -> list[dict]:
         for page in range(pages):
             r = client.get(url.format(page=page))
             if r is None or r.status_code != 200:
+                print(f"wg-gesucht: {r.status_code if r is not None else 'no response'} for {url.format(page=page)}", file=sys.stderr)
                 break
             found = parse_search(r.text)
             if not found:
+                if page == 0:
+                    print(f"wg-gesucht: no listings parsed from {url.format(page=page)}", file=sys.stderr)
                 break
             items.extend(found)
     seen, out = set(), []

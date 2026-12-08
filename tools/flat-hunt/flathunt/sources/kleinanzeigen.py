@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html as html_lib
 import re
+import sys
 
 from bs4 import BeautifulSoup
 
@@ -78,9 +79,11 @@ def search(client, cfg) -> list[dict]:
             url = tmpl.format(page="" if page == 1 else f"seite:{page}/")
             r = client.get(url)
             if r is None or r.status_code != 200:
+                print(f"kleinanzeigen: {r.status_code if r is not None else 'no response'} for {url}", file=sys.stderr)
                 break
             found = parse_search(r.text)
             if not found:
+                print(f"kleinanzeigen: no listings parsed from {url} ({len(r.text)} bytes)", file=sys.stderr)
                 break
             for it in found:
                 if it["id"] not in seen:
