@@ -3,12 +3,27 @@ from __future__ import annotations
 
 import re
 import sys
+import time
 
 from bs4 import BeautifulSoup
 
 from . import clean, date_de, num
 
 BASE = "https://www.wg-gesucht.de"
+CHECK = re.compile(r"<title>\s*Überprüfung", re.I)  # WG-Gesucht's bot-check page, served now and then
+
+
+def _get(client, url: str, pause: float = 45):
+    """Fetch a page; on WG-Gesucht's check page wait once and try again. Never tries to get past the check."""
+    for attempt in range(2):
+        r = client.get(url)
+        if r is None or r.status_code != 200 or not CHECK.search(r.text[:5000]):
+            return r
+        if attempt == 0:
+            print(f"wg-gesucht: check page for {url}, waiting {pause:.0f}s", file=sys.stderr)
+            time.sleep(pause)
+    print(f"wg-gesucht: check page again, skipped {url}", file=sys.stderr)
+    return None
 
 
 def _kind(label: str) -> tuple[str, float | None, int | None]:
@@ -84,7 +99,7 @@ def search(client, cfg) -> list[dict]:
     for url in urls:
         pages = src.get("pages", 3) if "{page}" in url else 1
         for page in range(pages):
-            r = client.get(url.format(page=page))
+            r = _get(client, url.format(page=page))
             if r is None or r.status_code != 200:
                 print(f"wg-gesucht: {r.status_code if r is not None else 'no response'} for {url.format(page=page)}", file=sys.stderr)
                 break
@@ -144,7 +159,7 @@ def parse_detail(html: str) -> dict:
 
 
 def detail(client, item: dict) -> dict:
-    r = client.get(item["url"])
+    r = _get(client, item["url"], pause=20)
     if r is None or r.status_code != 200:
         return {}
     return parse_detail(r.text)
