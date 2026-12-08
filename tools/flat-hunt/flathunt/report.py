@@ -14,7 +14,7 @@ def _row(it: dict, i: int) -> str:
     if it.get("commute_pt") and it.get("commute_bike") and it["commute_bike"] < it["commute_pt"]:
         commute += f" (bike; {it['commute_pt']} by bus/walk)"
     where = (it.get("district") or it.get("area_label") or "")[:28]
-    airport = f"{it['airport_min']}" if it.get("airport_min") is not None else "?"
+    airport = " / ".join(str(v) for v in (it.get("airports") or {}).values()) or "?"
     avail = it.get("avail_from") or "?"
     if it.get("avail_to"):
         avail += f" to {it['avail_to']}"
@@ -37,7 +37,7 @@ def digest(ranked: list[dict], rejected: list[dict], new_ids: set[str], drafts: 
         "## New since last run",
         "",
     ]
-    head = "| # | Score | Type | Warm EUR | m2 | Area | To work min | From airport min | Free | Listing | Notes |\n|---|---|---|---|---|---|---|---|---|---|---|"
+    head = "| # | Score | Type | Warm EUR | m2 | Area | To work min | From airports min (MUC / FMM) | Free | Listing | Notes |\n|---|---|---|---|---|---|---|---|---|---|---|"
     new = [it for it in ranked if it["id"] in new_ids]
     lines += [head] + [_row(it, i + 1) for i, it in enumerate(new[:25])] if new else ["Nothing new passed the filters."]
     lines += ["", "## Best open listings", "", head] + [_row(it, i + 1) for i, it in enumerate(ranked[:20])]

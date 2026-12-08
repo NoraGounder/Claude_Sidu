@@ -34,7 +34,7 @@ def now() -> str:
 
 class Store:
     def __init__(self, path: Path):
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, timeout=60)  # wait for another process's write instead of failing
         self.db.executescript(SCHEMA)
 
     # listings

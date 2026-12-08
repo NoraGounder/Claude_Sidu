@@ -55,14 +55,9 @@ def _age(me) -> dict:
 
 
 def render(it: dict, cfg: dict) -> str:
+    """German first, always: most landlords answer German messages. English listings also get an English version below."""
     me = defaultdict(lambda: "…", cfg.get("me") or {})
-    english = is_english(it)
-    if english:
-        tmpl = "reply_en.txt"
-    elif it.get("kind") == "wg":
-        tmpl = "reply_wg_de.txt"
-    else:
-        tmpl = "reply_flat_de.txt"
+    tmpl = "reply_wg_de.txt" if it.get("kind") == "wg" else "reply_flat_de.txt"
     mi = move_in(it, cfg)
     fields = defaultdict(lambda: "…", me)
     fields.update(
@@ -74,7 +69,10 @@ def render(it: dict, cfg: dict) -> str:
         move_in_en=_date_en(mi),
         **_age(me),
     )
-    return (ROOT / "templates" / tmpl).read_text().format_map(fields)
+    text = (ROOT / "templates" / tmpl).read_text().format_map(fields)
+    if is_english(it):
+        text = text.rstrip() + "\n\n---\n(English version)\n\n" + (ROOT / "templates" / "reply_en.txt").read_text().format_map(fields)
+    return text
 
 
 def wanted_ad(cfg: dict) -> str:

@@ -18,9 +18,9 @@ search:
   target_commute_min: 25           # full commute points at or below this
   max_crow_km: 17                  # skip routing beyond this distance from work
   require_anmeldung: true          # reject listings that rule out registering an address
-  airport: {lat: 48.353766, lon: 11.786085}   # Munich Airport S-Bahn station: home is reached by S-Bahn after a flight
-  target_airport_min: 50           # full airport points at or below this
-  max_airport_min: 80              # zero airport points at or above this
+  airports:                        # public transport from the airport to the home, Monday 08:00 arrival
+    - {code: MUC, lat: 48.353766, lon: 11.786085, target_min: 50, max_min: 80}    # Munich: S1/S8
+    - {code: FMM, lat: 47.9893, lon: 10.2325, target_min: 85, max_min: 135}       # Memmingen (Ryanair, Wizz Air): bus + regional train, direct trains stop at Pasing
 
 sources:
   wggesucht:
@@ -95,7 +95,7 @@ areas:
 
 weights:            # points; total 100. Tuned for a weekday base you fly into (home life is elsewhere)
   commute: 30       # door to door to work: about 6 trips a week
-  airport: 10       # airport to home by S-Bahn: about 2 trips a week
+  airport: 10       # Munich and Memmingen airports to home, averaged: about 2 trips a week
   price: 20
   area: 5           # area character: matters less for a place mostly used to sleep and work
   daily_life: 10    # walk to the first station + supermarkets nearby (late arrivals)
@@ -143,6 +143,7 @@ text_rules:
     - {pattern: "nur (für )?frauen|nur weiblich|female only|women only|mitbewohnerin gesucht|suche (ich )?eine (neue )?mitbewohnerin|frauen-wg|frauen wg|nur an frauen", reason: "women only"}
     - {pattern: "wohnungstausch|tauschwohnung|tausche", reason: "swap offer"}
     - {pattern: "\\bsuche\\b.*(wohnung|zimmer)|\\bgesuch\\b", reason: "wanted ad, not an offer", title_only: true}
+    - {pattern: "gemeinschaftszimmer|mehrbettzimmer|doppelzimmer zu zweit|zimmer (zu )?teilen|shared (bed)?room\\b|share (a|the) room|bed in a shared", reason: "shared bedroom"}
     - {pattern: "keine (wohnsitz)?anmeldung|anmeldung (ist )?nicht möglich|no registration|registration (is )?not possible|kvr\\W{0,3}(is )?(not possible|nicht möglich|no\\b|not available)|no kvr|without kvr|anmeldung\\W{0,3}(no|nein|not possible)\\b", reason: "no Anmeldung", needs: require_anmeldung}
     - {pattern: "nur für studierende|nur studenten|students only|nur an studenten", reason: "students only"}
   positive:
