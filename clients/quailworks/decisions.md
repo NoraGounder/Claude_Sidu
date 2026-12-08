@@ -540,6 +540,13 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   day) only with bounces under 2%, no complaints and the user's word. Would change: a complaint, bounces
   over 2%, or a mailbox's reputation under 95%.
 
+- **Q57. Referrals get their own campaign (2026-12-08, the user: "Send it to Rick").** The first reply was an
+  auto-reply: the founder of a Tier 1 company had left and named the CEO. Answering the auto-reply is
+  pointless, so the founder's address is suppressed, his personal address is never used, and the CEO gets
+  one email approved by the founder, sent from `QW | REFERRALS` (same sequence, settings and mailboxes,
+  5 new a day) so it goes the same day instead of queuing behind the main campaign. The footer names the
+  real source (the auto-reply). Would change: a referral that a person writes (then answer it in the thread).
+
 ## Needed from the user (only what we cannot do ourselves)
 
 Purchases now, in parallel with the first runs (they need a card):
