@@ -171,8 +171,11 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   fallen to 87% and 92% warm-up reputation (the rule to join is 95%), each still sending about 13 emails a
   day. With Sidarth's go they were unlinked the same day; they keep warming up and are linked back once
   they pass 95% again. The three getmarblejar.com mailboxes (98-100%) carry up to 45 emails a day, above
-  the planned 40. The engine can do this by itself (`sending.yaml mailbox_health: true`), but that stays
-  off until Sidarth approves it. Change if: sending volume falls below plan.
+  the planned 40. Since 8 December (Sidarth: "turn it on") `sync` does this by itself, three times each
+  working day (`sending.yaml mailbox_health: true`): a linked mailbox below the rule leaves the campaign,
+  one of our mailboxes that passes again is linked back, and the last mailbox is never removed (reported
+  instead). Every change is reported in the chat. Change if: sending volume falls below plan, or Sidarth
+  wants to approve each mailbox change.
 
 ## Needed from Mithun (only what we cannot do for him)
 

@@ -48,3 +48,6 @@ require_backup: true
 # `sync` pauses an active campaign on any complaint, or when more than 3% of uploaded leads bounced
 # (from 20 leads on). Starting again needs `start --i-confirm` (decisions.md D18 conditions).
 auto_pause: {on_complaint: true, max_bounce_rate: 0.03, min_sent: 20}
+# `sync` keeps an active campaign on healthy mailboxes (D32, Sidarth 8 Dec): a linked mailbox below the
+# warm-up rule is unlinked and keeps warming up; one that passes again is linked back. Never the last one.
+mailbox_health: true
