@@ -5,6 +5,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE"
+python3 -c "import bs4, lxml, requests, yaml" 2>/dev/null || pip install -q -r requirements.txt
 ./state.sh load
 python3 -m flathunt run --drafts 5 "$@"
 ./state.sh save "flat-hunt run $(date -u +%Y-%m-%dT%H:%MZ)"
