@@ -162,6 +162,12 @@ def cmd_list(args, cfg):
         print(f"{it.get('score') or 0:5.1f}  {it['status']:9} {it['id']:18} {it.get('rent_warm')}EUR {it.get('commute_min')}min  {it['url']}")
 
 
+def cmd_state(args, cfg):
+    st = Store(cfg["_data_dir"] / "flathunt.db")
+    res = st.export_state(args.folder) if args.action == "export" else st.import_state(args.folder)
+    print(f"{args.action}: {res['listings']} listings, {res['cache']} cache entries ({args.folder})")
+
+
 def main():
     ap = argparse.ArgumentParser(prog="flathunt")
     ap.add_argument("--config")
@@ -181,6 +187,9 @@ def main():
     lst = sub.add_parser("list")
     lst.add_argument("--status")
     sub.add_parser("ad")
+    sp = sub.add_parser("state", help="export or import the database as text (for a private git repo)")
+    sp.add_argument("action", choices=("export", "import"))
+    sp.add_argument("folder")
     args = ap.parse_args()
     cfg = config.load(args.config, args.profile)
     if args.cmd == "run":
@@ -191,6 +200,8 @@ def main():
         cmd_list(args, cfg)
     elif args.cmd == "ad":
         print(drafts.wanted_ad(cfg))
+    elif args.cmd == "state":
+        cmd_state(args, cfg)
 
 
 if __name__ == "__main__":

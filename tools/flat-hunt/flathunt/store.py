@@ -107,3 +107,47 @@ class Store:
 
     def commit(self):
         self.db.commit()
+
+    # text export, so the state can live in a (private) git repo with small diffs
+    def export_state(self, folder: Path, keep_days: int = 45, cache_days: int = 60) -> dict:
+        """Write listings.jsonl and cache.jsonl, sorted, one record per line. Old untouched records are dropped."""
+        folder = Path(folder)
+        folder.mkdir(parents=True, exist_ok=True)
+        cut = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=keep_days)).isoformat(timespec="seconds")
+        ccut = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=cache_days)).isoformat(timespec="seconds")
+        n = c = 0
+        with open(folder / "listings.jsonl", "w") as f:
+            for lid, data, fs, ls, score, status, note in self.db.execute(
+                    "SELECT id, data, first_seen, last_seen, score, status, note FROM listings ORDER BY id"):
+                if ls < cut and status in ("new", "ignored", "rejected"):
+                    continue
+                f.write(json.dumps({"id": lid, "first_seen": fs, "last_seen": ls, "score": score, "status": status,
+                                    "note": note, "data": json.loads(data)}, ensure_ascii=False, sort_keys=True) + "\n")
+                n += 1
+        with open(folder / "cache.jsonl", "w") as f:
+            for kind, key, value, ts in self.db.execute("SELECT kind, key, value, ts FROM cache ORDER BY kind, key"):
+                if ts < ccut:
+                    continue
+                f.write(json.dumps({"kind": kind, "key": key, "ts": ts, "value": json.loads(value) if value else None},
+                                   ensure_ascii=False, sort_keys=True) + "\n")
+                c += 1
+        return {"listings": n, "cache": c}
+
+    def import_state(self, folder: Path) -> dict:
+        """Load listings.jsonl and cache.jsonl into this database (existing rows are replaced)."""
+        folder = Path(folder)
+        n = c = 0
+        if (folder / "listings.jsonl").exists():
+            for line in open(folder / "listings.jsonl"):
+                r = json.loads(line)
+                self.db.execute("INSERT OR REPLACE INTO listings (id, data, first_seen, last_seen, score, status, note) VALUES (?,?,?,?,?,?,?)",
+                                (r["id"], json.dumps(r["data"], ensure_ascii=False), r["first_seen"], r["last_seen"], r["score"], r["status"], r["note"]))
+                n += 1
+        if (folder / "cache.jsonl").exists():
+            for line in open(folder / "cache.jsonl"):
+                r = json.loads(line)
+                self.db.execute("INSERT OR REPLACE INTO cache (kind, key, value, ts) VALUES (?,?,?,?)",
+                                (r["kind"], r["key"], json.dumps(r["value"], ensure_ascii=False), r["ts"]))
+                c += 1
+        self.db.commit()
+        return {"listings": n, "cache": c}

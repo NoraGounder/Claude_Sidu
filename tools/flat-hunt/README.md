@@ -97,4 +97,17 @@ Posts hold other people's names and phone numbers. They stay in `data/`, which i
 
 ## Running it on a schedule
 
-Run `python -m flathunt run` every 30–60 minutes between 07:00 and 22:00. Speed matters more than depth. The SQLite file in `data/` holds what has been seen and contacted, so keep it between runs. For cloud runs, a fresh container starts empty, so state has to live somewhere else, such as a private tracker.
+`./scheduled_run.sh` is one scheduled run: load state, scrape, enrich, score, draft, save state. Extra
+arguments go to `flathunt run` (for example `--facebook-json data/fb_latest.json`). It never messages anyone.
+
+State lives in a **private** git repo, never in this public one: `profile.local.yaml`, the database
+exported as text (`state/listings.jsonl`, `state/cache.jsonl`), and the latest digest and drafts.
+
+```bash
+./state.sh load            # restore profile and database on a fresh machine
+./state.sh save "message"  # export, commit and push the private repo
+```
+
+`FLATHUNT_STATE_REPO` is the private checkout (default `/workspace/flat-hunt-data`); `FLATHUNT_STATE_URL`
+clones it when missing. After changing a listing's status (`python -m flathunt status <id> contacted`),
+run `./state.sh save` so the change survives the next fresh machine.
