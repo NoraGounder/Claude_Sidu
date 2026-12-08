@@ -120,7 +120,8 @@ def cmd_run(args, cfg):
     if cfg["_has_profile"]:
         ddir = cfg["_out_dir"] / "drafts"
         ddir.mkdir(exist_ok=True)
-        for it in [x for x in ranked if x["status"] == "new"][: args.drafts]:
+        redo = [x for x in ranked if args.redraft and x["status"] == "drafted"]
+        for it in redo + [x for x in ranked if x["status"] == "new"][: args.drafts]:
             text = drafts.render(it, cfg)
             out_drafts[it["id"]] = text
             (ddir / f"{it['id'].replace(':', '_')}.txt").write_text(f"{it['url']}\n\n{text}")
@@ -166,6 +167,7 @@ def main():
     r.add_argument("--drafts", type=int, default=5, help="replies to draft for the best new listings")
     r.add_argument("--facebook-json", help="posts saved from the Firecrawl facebook/group-posts provider")
     r.add_argument("--no-scrape", action="store_true", help="skip WG-Gesucht and Kleinanzeigen (rescore, or Facebook only)")
+    r.add_argument("--redraft", action="store_true", help="also rewrite drafts that are not sent yet (status drafted)")
     s = sub.add_parser("status")
     s.add_argument("id")
     s.add_argument("status", choices=STATUSES)
