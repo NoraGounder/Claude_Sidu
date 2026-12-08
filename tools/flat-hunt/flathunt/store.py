@@ -1,0 +1,106 @@
+"""SQLite state: listings, outreach status and API caches."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sqlite3
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS listings (
+  id TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  first_seen TEXT NOT NULL,
+  last_seen TEXT NOT NULL,
+  score REAL,
+  status TEXT NOT NULL DEFAULT 'new',
+  note TEXT
+);
+CREATE TABLE IF NOT EXISTS cache (
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  value TEXT,
+  ts TEXT NOT NULL,
+  PRIMARY KEY (kind, key)
+);
+"""
+
+STATUSES = ("new", "drafted", "contacted", "replied", "viewing", "applied", "won", "rejected", "ignored")
+
+
+def now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+class Store:
+    def __init__(self, path: Path):
+        self.db = sqlite3.connect(path)
+        self.db.executescript(SCHEMA)
+
+    # listings
+    def upsert(self, item: dict) -> bool:
+        """Insert or refresh a listing. Returns True if it is new."""
+        row = self.db.execute("SELECT data, first_seen FROM listings WHERE id=?", (item["id"],)).fetchone()
+        ts = now()
+        if row:
+            old = json.loads(row[0])
+            merged = {**old, **{k: v for k, v in item.items() if v not in (None, "", [])}}
+            self.db.execute("UPDATE listings SET data=?, last_seen=? WHERE id=?", (json.dumps(merged, ensure_ascii=False), ts, item["id"]))
+            return False
+        self.db.execute(
+            "INSERT INTO listings (id, data, first_seen, last_seen) VALUES (?,?,?,?)",
+            (item["id"], json.dumps(item, ensure_ascii=False), ts, ts),
+        )
+        return True
+
+    def save(self, item: dict, score: float | None = None):
+        self.db.execute("UPDATE listings SET data=?, score=? WHERE id=?", (json.dumps(item, ensure_ascii=False), score, item["id"]))
+
+    def get(self, lid: str) -> dict | None:
+        row = self.db.execute("SELECT data, first_seen, last_seen, score, status, note FROM listings WHERE id=?", (lid,)).fetchone()
+        return self._row(row) if row else None
+
+    def active(self, max_age_days: int = 4) -> list[dict]:
+        cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=max_age_days)).isoformat(timespec="seconds")
+        rows = self.db.execute(
+            "SELECT data, first_seen, last_seen, score, status, note FROM listings WHERE last_seen >= ?", (cutoff,)
+        ).fetchall()
+        return [self._row(r) for r in rows]
+
+    def set_status(self, lid: str, status: str, note: str | None = None):
+        if status not in STATUSES:
+            raise ValueError(f"status must be one of {STATUSES}")
+        cur = self.db.execute("UPDATE listings SET status=?, note=COALESCE(?, note) WHERE id=?", (status, note, lid))
+        if cur.rowcount == 0:
+            raise KeyError(lid)
+        self.commit()
+
+    def by_status(self, statuses: tuple[str, ...]) -> list[dict]:
+        q = ",".join("?" * len(statuses))
+        rows = self.db.execute(
+            f"SELECT data, first_seen, last_seen, score, status, note FROM listings WHERE status IN ({q})", statuses
+        ).fetchall()
+        return [self._row(r) for r in rows]
+
+    @staticmethod
+    def _row(r) -> dict:
+        d = json.loads(r[0])
+        d.update(first_seen=r[1], last_seen=r[2], score=r[3], status=r[4], note=r[5])
+        return d
+
+    # cache
+    def cache_get(self, kind: str, key: str):
+        row = self.db.execute("SELECT value FROM cache WHERE kind=? AND key=?", (kind, key)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def cache_has(self, kind: str, key: str) -> bool:
+        return self.db.execute("SELECT 1 FROM cache WHERE kind=? AND key=?", (kind, key)).fetchone() is not None
+
+    def cache_put(self, kind: str, key: str, value):
+        self.db.execute(
+            "INSERT OR REPLACE INTO cache (kind, key, value, ts) VALUES (?,?,?,?)",
+            (kind, key, json.dumps(value, ensure_ascii=False), now()),
+        )
+
+    def commit(self):
+        self.db.commit()

@@ -1,0 +1,5 @@
+# private and generated: never commit (the repository is public)
+profile.local.yaml
+data/
+out/
+__pycache__/

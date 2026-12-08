@@ -1,0 +1,127 @@
+# flat-hunt: public search defaults.
+# Personal data (name, employer, work address, budget, phone, age) goes in
+# profile.local.yaml, which is gitignored and merged on top of this file.
+# Never commit it: this repository is public.
+
+search:
+  types: [wg, studio, flat]        # wg = room in a shared flat, studio = 1 / 1.5 rooms, flat = 2+ rooms
+  max_rent:                        # warm rent in EUR per month (hard limit)
+    wg: 950
+    studio: 1500
+    flat: 1700
+  min_size_m2: {wg: 12, studio: 22, flat: 35}
+  earliest_move_in: 2026-12-15
+  latest_move_in: 2027-02-15
+  min_months: 4                    # reject sublets shorter than this
+  max_commute_min: 40              # door to door, hard limit
+  target_commute_min: 25           # full commute points at or below this
+  max_crow_km: 17                  # skip routing beyond this distance from work
+  require_anmeldung: true          # reject listings that rule out registering an address
+
+sources:
+  wggesucht:
+    enabled: true
+    city_url: "https://www.wg-gesucht.de/wg-zimmer-und-1-zimmer-wohnungen-und-wohnungen-in-Muenchen.90.0+1+2.1.{page}.html"
+    pages: 4                       # 20 listings per page, newest first
+  kleinanzeigen:
+    enabled: true
+    searches:                      # {page} is "" for page 1, "seite:N/" after
+      - "https://www.kleinanzeigen.de/s-wohnung-mieten/germering/{page}c203l6325r10"
+      - "https://www.kleinanzeigen.de/s-auf-zeit-wg/germering/{page}c199l6325r10"
+      - "https://www.kleinanzeigen.de/s-wohnung-mieten/muenchen/{page}c203l6411"
+      - "https://www.kleinanzeigen.de/s-auf-zeit-wg/muenchen/{page}c199l6411"
+    pages: 2
+
+# Area character for "not isolated, people around, easy shopping".
+# Keys are matched case-insensitively against district text and postcodes.
+# Score out of 10. Unknown areas get `default`.
+areas:
+  default: 4
+  scores:
+    pasing: 10
+    "81241": 10
+    laim: 9
+    "80686": 9
+    "80687": 9
+    "80689": 9
+    schwanthalerhöhe: 9
+    westend: 9
+    "80339": 9
+    neuhausen: 8
+    nymphenburg: 7
+    "80634": 8
+    "80636": 8
+    "80637": 8
+    "80638": 7
+    "80639": 7
+    sendling-westpark: 7
+    "81373": 7
+    hadern: 6
+    "81375": 6
+    "81377": 6
+    germering: 6
+    "82110": 6
+    freiham: 6
+    neuaubing: 5
+    westkreuz: 5
+    aubing: 5
+    "81243": 5
+    "81245": 5
+    "81249": 5
+    obermenzing: 5
+    "81247": 5
+    puchheim: 5
+    "82178": 5
+    planegg: 4
+    gräfelfing: 4
+    gauting: 3
+    gilching: 3
+
+weights:            # points; total 100
+  commute: 30
+  price: 20
+  area: 15
+  daily_life: 10    # walk to the first station + supermarkets nearby
+  fit: 15           # own place vs WG, size, furnished
+  timing: 10
+
+prefs:
+  type_points: {studio: 15, flat: 12, wg: 8}
+  wg_small_bonus: 2         # 2er/3er WG
+  furnished_bonus: 2
+  last_mile_bike: true      # count a bike parked at the work-side station
+  bike_last_mile_min: 6
+
+scam:
+  penalty: 35
+  phrases:
+    - western union
+    - moneygram
+    - airbnb
+    - schlüssel per post
+    - schlüssel zugeschickt
+    - per dhl
+    - bin im ausland
+    - befinde mich im ausland
+    - currently abroad
+    - living abroad
+    - i am abroad
+    - kaution vorab
+    - deposit in advance
+    - vor der besichtigung überweisen
+    - nur per e-mail
+    - only via email
+    - whatsapp only
+  too_cheap_ratio: 0.55     # flag if EUR/m2 is below this share of the type median
+
+text_rules:
+  reject:
+    - {pattern: "nur (für )?frauen|nur weiblich|female only|women only|mitbewohnerin gesucht|suche (ich )?eine (neue )?mitbewohnerin|frauen-wg|frauen wg|nur an frauen", reason: "women only"}
+    - {pattern: "wohnungstausch|tauschwohnung|tausche", reason: "swap offer"}
+    - {pattern: "\\bsuche\\b.*(wohnung|zimmer)|\\bgesuch\\b", reason: "wanted ad, not an offer", title_only: true}
+    - {pattern: "keine (wohnsitz)?anmeldung|anmeldung (ist )?nicht möglich|no registration|registration not possible", reason: "no Anmeldung", needs: require_anmeldung}
+    - {pattern: "nur für studierende|nur studenten|students only|nur an studenten", reason: "students only"}
+  positive:
+    - {pattern: "anmeldung (ist )?möglich|wohnsitzanmeldung möglich|registration possible|anmeldung inklusive", label: "Anmeldung OK", points: 3}
+    - {pattern: "berufstätig|professionals|young professional", label: "wants professionals", points: 2}
+    - {pattern: "möbliert|furnished", label: "furnished", points: 0}

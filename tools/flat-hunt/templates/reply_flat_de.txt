@@ -1,0 +1,15 @@
+Guten Tag{name_part},
+
+mit großem Interesse habe ich Ihre Anzeige „{title}" gelesen und würde die Wohnung gerne besichtigen.
+
+Zu meiner Person: Ich bin {full_name}{age_de} und arbeite als {job_de} bei {employer} ({contract_de}). {about_de}
+
+{hook}
+
+Ich suche ab {move_in} langfristig. Für eine Besichtigung passt es mir {viewing_slots_de}. Meine Unterlagen ({documents_de}) sende ich Ihnen gerne vorab zu. Wichtig für mich: Ist eine Wohnsitzanmeldung möglich?
+
+Ich spreche {languages_de}; die Besichtigung kann gerne auch auf Englisch stattfinden.
+
+Mit freundlichen Grüßen
+{full_name}
+{phone}

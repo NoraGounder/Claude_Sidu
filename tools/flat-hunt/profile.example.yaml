@@ -1,0 +1,35 @@
+# Copy to profile.local.yaml (gitignored) and fill in. Values here override config.yaml.
+# Everything in this file is placeholder data.
+
+me:
+  first_name: Alex
+  full_name: Alex Example
+  age: 35
+  job_title_de: Ingenieur             # short, for ad titles
+  job_de: Maschinenbauingenieur
+  job_en: mechanical engineer
+  employer: Example Space GmbH
+  contract_de: unbefristeter Arbeitsvertrag
+  phone: "+49 000 0000000"
+  languages_de: "Deutsch (Grundkenntnisse) und Englisch"
+  # One or two honest lines that make you an easy tenant or flatmate.
+  about_de: >-
+    Ich bin ruhig, Nichtraucher und ordentlich. Unter der Woche arbeite ich in der Nähe,
+    am Wochenende bin ich meistens bei meiner Familie.
+  about_en: >-
+    I'm quiet, a non-smoker and tidy. I work nearby during the week and spend most
+    weekends with my family.
+  documents_de: "Arbeitsvertrag, Gehaltsnachweise und Ausweis"
+  viewing_slots_de: "montags bis donnerstags ab 18 Uhr; alternativ gerne auch per Videocall"
+  viewing_slots_en: "Monday to Thursday after 6 pm, or any time by video call"
+
+work:
+  label: Office
+  lat: 48.0000
+  lon: 11.0000
+  station_lat: 48.0000        # S-Bahn stop nearest the office (for the bike last-mile estimate)
+  station_lon: 11.0000
+
+# Optional overrides of config.yaml, same structure:
+# search:
+#   max_rent: {wg: 900, studio: 1400, flat: 1600}

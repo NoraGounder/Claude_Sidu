@@ -1,0 +1,71 @@
+# flat-hunt
+
+Finds rental listings, works out the real door-to-door commute for each one, scores them, and drafts a reply for the best new ones. You review each draft and send it yourself.
+
+```
+scrape  ->  enrich  ->  score  ->  digest + drafts  ->  you send  ->  track status
+```
+
+| Stage | What happens | Source |
+|---|---|---|
+| Scrape | Newest WG rooms, 1-room and larger flats | WG-Gesucht (Munich), Kleinanzeigen (Germering +10 km, Munich) |
+| Detail | Opens the listing page: warm rent, deposit, dates, address, flatmate wishes, full text | same sites |
+| Geocode | Street or postcode to coordinates | OpenStreetMap Nominatim |
+| Commute | Door-to-door public transport time for a Monday 08:00 departure, plus an estimate with a bike parked at the work-side station | MVG journey planner |
+| Daily life | Supermarkets within 600 m, walk to the first stop | Nominatim, MVG |
+| Score | 0–100 with hard filters and scam flags (below) | `config.yaml` |
+| Output | `out/latest.md` digest, `out/latest.json`, `out/drafts/*.txt` | local only |
+
+## Setup
+
+```bash
+pip install requests beautifulsoup4 lxml pyyaml
+cp profile.example.yaml profile.local.yaml   # then fill in: name, job, work location, budget
+python -m flathunt run
+```
+
+`profile.local.yaml`, `data/` and `out/` are gitignored. Keep it that way: this repository is public.
+
+## Commands
+
+```bash
+python -m flathunt run                       # scrape, score, write the digest, draft up to 5 replies
+python -m flathunt run --pages 8 --details 80   # deeper backfill
+python -m flathunt status wgg:14468854 contacted --note "sent 9:10"
+python -m flathunt list --status contacted,viewing
+python -m flathunt ad                        # "wanted" ad texts for WG-Gesucht, Kleinanzeigen, Facebook groups
+```
+
+Statuses: `new → drafted → contacted → replied → viewing → applied → won`, or `rejected` / `ignored`.
+
+## Scoring
+
+| Part | Points | Full points when |
+|---|---|---|
+| Commute | 30 | door to door ≤ `target_commute_min` (25); zero at `max_commute_min` (40) |
+| Price | 20 | warm rent ≤ 65 % of the budget for that type; zero at the budget |
+| Area | 15 | area character from `config.yaml → areas` (lively, shops, people around) |
+| Daily life | 10 | ≤ 5 min walk to the first stop and 2+ supermarkets within 600 m |
+| Fit | 15 | own 1–1.5 room flat > 2+ rooms > WG; small WG and furnished get a bonus |
+| Timing | 10 | free between `earliest_move_in` and `latest_move_in` |
+
+Hard rejects: over budget, commute over the limit, free too late, sublet shorter than `min_months`, too small, women only, flatmate age range that excludes you, "no Anmeldung", swap offers, wanted ads.
+
+Scam flags (−35 points, shown in Notes): payment by Western Union or "Airbnb", keys by post, landlord abroad, deposit before viewing, rent per m² under 55 % of the median for that type, Kleinanzeigen accounts younger than 30 days. Never pay anything before you have seen the flat and signed a contract.
+
+## Why it drafts replies but does not send them
+
+WG-Gesucht's robots.txt disallows its message-sending page, and both sites ban accounts that message automatically. In Munich a flat gets dozens of replies within hours, so what wins is a fast, specific, personal message. The pipeline does the finding, ranking and first draft. You add one personal line and press send. That takes about a minute per listing.
+
+## Sources not covered, and what to do instead
+
+| Source | Status | Workaround |
+|---|---|---|
+| ImmobilienScout24 | Blocks scripts (HTTP 401) | Save a search in the app with instant push alerts |
+| Immowelt / Immonet | Blocks scripts (HTTP 403) | Saved search with email alerts |
+| Facebook groups | Login wall; automation breaks Meta's terms | Post the `ad` text by hand in a few Munich housing and expat groups |
+| Wunderflats, Mr. Lodge, HousingAnywhere | Reachable, not built yet | Furnished mid-term flats; check that registering your address (Anmeldung) is allowed |
+
+## Running it on a schedule
+
+Run `python -m flathunt run` every 30–60 minutes between 07:00 and 22:00. Speed matters more than depth. The SQLite file in `data/` holds what has been seen and contacted, so keep it between runs. For cloud runs, a fresh container starts empty, so state has to live somewhere else, such as a private tracker.

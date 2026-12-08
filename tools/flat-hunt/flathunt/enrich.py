@@ -1,0 +1,151 @@
+"""Geocoding (Nominatim), door-to-door public transport time (MVG journey planner), supermarkets nearby."""
+from __future__ import annotations
+
+import datetime as dt
+import math
+from zoneinfo import ZoneInfo
+
+NOMINATIM = "https://nominatim.openstreetmap.org/search"
+MVG_ROUTES = "https://www.mvg.de/api/bgw-pt/v3/routes"
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+
+def next_monday_8am_utc() -> str:
+    today = dt.datetime.now(BERLIN).date()
+    days = (7 - today.weekday()) % 7 or 7
+    local = dt.datetime.combine(today + dt.timedelta(days=days), dt.time(8, 0), BERLIN)
+    return local.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+class Enricher:
+    def __init__(self, client, store, cfg):
+        self.c, self.st, self.cfg = client, store, cfg
+        self.work = cfg.get("work") or {}
+        self.when = next_monday_8am_utc()
+
+    # geocoding
+    def _nominatim(self, q: str):
+        if self.st.cache_has("geo", q):
+            return self.st.cache_get("geo", q)
+        r = self.c.get(NOMINATIM, api=True, delay=1.2, params={"q": q, "format": "json", "limit": 1, "countrycodes": "de"})
+        val = None
+        if r is not None and r.status_code == 200 and r.json():
+            hit = r.json()[0]
+            val = [float(hit["lat"]), float(hit["lon"])]
+        self.st.cache_put("geo", q, val)
+        return val
+
+    def geocode(self, it: dict):
+        city = "München" if not it.get("city") or "münchen" in (it.get("city") or "").lower() else it["city"].split(" - ")[0]
+        street, pc, district = it.get("street"), it.get("postcode"), it.get("district")
+        tries = []
+        if street:
+            tries.append((f"{street}, {pc + ' ' if pc else ''}{city}", "street"))
+        if pc:
+            tries.append((f"{pc} {city}", "postcode"))
+        if district:
+            tries.append((f"{district.split('-')[0]}, {city}", "district"))
+        for q, precision in tries:
+            hit = self._nominatim(q)
+            if hit:
+                it["lat"], it["lon"], it["geo_precision"] = hit[0], hit[1], precision
+                return
+        it["geo_precision"] = None
+
+    # commute
+    def _route(self, origin: tuple[float, float], dest: tuple[float, float]):
+        key = f"{origin[0]:.3f},{origin[1]:.3f}>{dest[0]:.4f},{dest[1]:.4f}@{self.when[11:16]}"
+        if self.st.cache_has("route", key):
+            return self.st.cache_get("route", key)
+        r = self.c.get(MVG_ROUTES, api=True, delay=0.6, params={
+            "originLatitude": origin[0], "originLongitude": origin[1],
+            "destinationLatitude": dest[0], "destinationLongitude": dest[1],
+            "routingDateTime": self.when, "routingDateTimeIsArrival": "false",
+            "transportTypes": "SCHIFF,RUFTAXI,BAHN,UBAHN,TRAM,SBAHN,BUS,REGIONAL_BUS",
+        })
+        best = None
+        if r is not None and r.status_code == 200:
+            try:
+                conns = r.json()
+            except ValueError:
+                conns = []
+            for c in conns[:6]:
+                parts = c.get("parts") or []
+                if not parts:
+                    continue
+                t0 = dt.datetime.fromisoformat(parts[0]["from"]["plannedDeparture"])
+                t1 = dt.datetime.fromisoformat(parts[-1]["to"]["plannedDeparture"])
+                mins = round((t1 - t0).total_seconds() / 60)
+                legs = [p["line"].get("label") for p in parts if p["line"].get("label") not in ("Fussweg", None)]
+                walk = 0
+                station = None
+                if parts[0]["line"].get("label") == "Fussweg" and len(parts) > 1:
+                    walk = round((dt.datetime.fromisoformat(parts[1]["from"]["plannedDeparture"]) - t0).total_seconds() / 60)
+                    station = parts[1]["from"].get("name")
+                elif parts:
+                    station = parts[0]["from"].get("name")
+                cand = {"min": mins, "legs": legs, "walk_to_first_stop": walk, "first_stop": station}
+                if best is None or mins < best["min"]:
+                    best = cand
+        self.st.cache_put("route", key, best)
+        return best
+
+    def commute(self, it: dict):
+        if not self.work.get("lat") or it.get("lat") is None:
+            return
+        home = (it["lat"], it["lon"])
+        office = (self.work["lat"], self.work["lon"])
+        it["crow_km"] = round(haversine_km(home, office), 1)
+        if it["crow_km"] > self.cfg["search"]["max_crow_km"]:
+            it["commute_min"] = None
+            it["commute_note"] = "too far to route"
+            return
+        prefs = self.cfg.get("prefs", {})
+        limit = self.cfg["search"]["max_commute_min"]
+        best = None
+        if prefs.get("last_mile_bike") and self.work.get("station_lat"):
+            st = self._route(home, (self.work["station_lat"], self.work["station_lon"]))
+            if st:
+                it["commute_bike"] = st["min"] + prefs.get("bike_last_mile_min", 6)
+                it["walk_to_stop"], it["first_stop"] = st["walk_to_first_stop"], st["first_stop"]
+                best = it["commute_bike"]
+                if best > limit + 10:  # hopeless even with a bike: skip the second request
+                    it["commute_min"] = best
+                    return
+        pt = self._route(home, office)
+        if pt:
+            it["commute_pt"] = pt["min"]
+            it["commute_legs"] = pt["legs"]
+            if it.get("walk_to_stop") is None:
+                it["walk_to_stop"], it["first_stop"] = pt["walk_to_first_stop"], pt["first_stop"]
+            best = min(best, pt["min"]) if best is not None else pt["min"]
+        it["commute_min"] = best
+
+    # daily life
+    def supermarkets(self, it: dict):
+        if it.get("lat") is None:
+            return
+        lat, lon = it["lat"], it["lon"]
+        key = f"{lat:.3f},{lon:.3f}"
+        if self.st.cache_has("poi", key):
+            hits = self.st.cache_get("poi", key)
+        else:
+            dlat, dlon = 0.0065, 0.0095  # roughly 700 m each way
+            r = self.c.get(NOMINATIM, api=True, delay=1.2, params={
+                "q": "supermarket", "format": "json", "limit": 40, "bounded": 1,
+                "viewbox": f"{lon - dlon},{lat + dlat},{lon + dlon},{lat - dlat}",
+            })
+            hits = []
+            if r is not None and r.status_code == 200:
+                hits = [[float(h["lat"]), float(h["lon"]), h.get("name") or ""] for h in r.json()]
+            self.st.cache_put("poi", key, hits)
+        dists = sorted((haversine_km((lat, lon), (h[0], h[1])) * 1000, h[2]) for h in hits)
+        it["supermarkets_600m"] = sum(1 for d, _ in dists if d <= 600)
+        it["nearest_supermarket_m"] = round(dists[0][0]) if dists else None
+        it["nearest_supermarket"] = dists[0][1] if dists else None

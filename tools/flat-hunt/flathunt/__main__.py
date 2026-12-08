@@ -1,0 +1,169 @@
+"""CLI.
+
+  python -m flathunt run [--pages N] [--details N] [--drafts N]   scrape, enrich, score, digest
+  python -m flathunt status <id> <status> [--note TEXT]            track outreach
+  python -m flathunt list [--status contacted]                     show tracked listings
+  python -m flathunt ad                                            print the "wanted" ad texts
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import sys
+
+from . import config, drafts, report
+from .enrich import Enricher
+from .http import Client
+from .score import medians, score
+from .sources import kleinanzeigen, wggesucht
+from .store import STATUSES, Store
+
+SOURCES = {"wggesucht": wggesucht, "kleinanzeigen": kleinanzeigen}
+DETAIL = {"wg-gesucht": wggesucht, "kleinanzeigen": kleinanzeigen}
+
+
+def log(msg: str):
+    print(f"[{dt.datetime.now():%H:%M:%S}] {msg}", file=sys.stderr, flush=True)
+
+
+def prefilter(it: dict, cfg: dict) -> bool:
+    """Cheap checks before spending requests on detail pages and routing."""
+    s = cfg["search"]
+    kind = it.get("kind") if it.get("kind") in s["max_rent"] else "studio"
+    if it.get("kind") == "house" or it.get("is_wanted_ad"):
+        return False
+    rent = it.get("rent")
+    if rent and rent > s["max_rent"][kind] * (1.0 if it.get("rent_basis") == "warm" else 0.95):
+        return False
+    if it.get("avail_from") and dt.date.fromisoformat(it["avail_from"]) > s["latest_move_in"]:
+        return False
+    return True
+
+
+def cmd_run(args, cfg):
+    if not cfg.get("work", {}).get("lat"):
+        log("no work location in profile.local.yaml: commute will be unknown")
+    st = Store(cfg["_data_dir"] / "flathunt.db")
+    cl = Client()
+    found = []
+    for name, mod in SOURCES.items():
+        if not cfg["sources"].get(name, {}).get("enabled"):
+            continue
+        if args.pages:
+            cfg["sources"][name]["pages"] = args.pages
+        got = mod.search(cl, cfg)
+        log(f"{name}: {len(got)} listings")
+        found += got
+    new_ids = {it["id"] for it in found if st.upsert(it)}
+    st.commit()
+    log(f"{len(new_ids)} new")
+
+    en = Enricher(cl, st, cfg)
+    candidates = [st.get(it["id"]) for it in found]
+    candidates = [c for c in candidates if c and prefilter(c, cfg)]
+    details_left = args.details
+    log(f"{len(candidates)} candidates to enrich")
+    for n, it in enumerate(candidates, 1):
+        if n % 25 == 0:
+            log(f"enriched {n}/{len(candidates)}")
+        en.geocode(it)
+        en.commute(it)
+        cm = it.get("commute_min")
+        near_enough = cm is None or cm <= cfg["search"]["max_commute_min"]
+        if near_enough and not it.get("detail_done") and details_left > 0:
+            extra = DETAIL[it["source"]].detail(cl, it)
+            details_left -= 1
+            if extra:
+                if extra.get("street") and extra.get("street") != it.get("street") or extra.get("postcode") and not it.get("postcode"):
+                    it.update(extra)
+                    en.geocode(it)
+                    en.commute(it)
+                else:
+                    it.update(extra)
+                it["detail_done"] = True
+        if near_enough:
+            en.supermarkets(it)
+        st.save(it)
+        st.commit()
+
+    active = st.active()
+    med = medians(active)
+    ranked, rejected = [], []
+    for it in active:
+        res = score(it, cfg, med)
+        it.update(res)
+        st.save({k: v for k, v in it.items() if k not in ("first_seen", "last_seen", "score", "status", "note")}, res["score"])
+        (rejected if res["rejects"] or not prefilter(it, cfg) else ranked).append(it)
+    st.commit()
+    ranked.sort(key=lambda x: -x["score"])
+
+    out_drafts = {}
+    if cfg["_has_profile"]:
+        ddir = cfg["_out_dir"] / "drafts"
+        ddir.mkdir(exist_ok=True)
+        for it in [x for x in ranked if x["status"] == "new"][: args.drafts]:
+            text = drafts.render(it, cfg)
+            out_drafts[it["id"]] = text
+            (ddir / f"{it['id'].replace(':', '_')}.txt").write_text(f"{it['url']}\n\n{text}")
+            st.set_status(it["id"], "drafted")
+    else:
+        log("no profile.local.yaml: skipping reply drafts")
+
+    stats = {"scanned": len(found), "new": len(new_ids)}
+    md = report.digest(ranked, rejected, new_ids, out_drafts, stats)
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M")
+    (cfg["_out_dir"] / f"digest-{stamp}.md").write_text(md)
+    (cfg["_out_dir"] / "latest.md").write_text(md)
+    keep = ("id", "score", "kind", "rent_warm", "size_m2", "district", "postcode", "street", "commute_min", "commute_pt",
+            "commute_bike", "walk_to_stop", "first_stop", "supermarkets_600m", "avail_from", "avail_to", "url", "title",
+            "flags", "plus", "parts", "online_hours", "status", "provider", "source")
+    (cfg["_out_dir"] / "latest.json").write_text(json.dumps([{k: it.get(k) for k in keep} for it in ranked], ensure_ascii=False, indent=1))
+    log(f"{len(ranked)} ranked, {len(rejected)} rejected -> {cfg['_out_dir'] / 'latest.md'}")
+    for it in ranked[:10]:
+        print(f"{it['score']:5.1f}  {it.get('kind'):6} {it.get('rent_warm')}EUR  {it.get('commute_min')}min  {(it.get('district') or '')[:24]:24} {it['url']}")
+
+
+def cmd_status(args, cfg):
+    st = Store(cfg["_data_dir"] / "flathunt.db")
+    st.set_status(args.id, args.status, args.note)
+    print(f"{args.id} -> {args.status}")
+
+
+def cmd_list(args, cfg):
+    st = Store(cfg["_data_dir"] / "flathunt.db")
+    rows = st.by_status(tuple(args.status.split(","))) if args.status else st.active()
+    for it in sorted(rows, key=lambda x: -(x.get("score") or 0)):
+        print(f"{it.get('score') or 0:5.1f}  {it['status']:9} {it['id']:18} {it.get('rent_warm')}EUR {it.get('commute_min')}min  {it['url']}")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="flathunt")
+    ap.add_argument("--config")
+    ap.add_argument("--profile")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--pages", type=int, help="result pages per search (default from config)")
+    r.add_argument("--details", type=int, default=40, help="max listing pages to open this run")
+    r.add_argument("--drafts", type=int, default=5, help="replies to draft for the best new listings")
+    s = sub.add_parser("status")
+    s.add_argument("id")
+    s.add_argument("status", choices=STATUSES)
+    s.add_argument("--note")
+    lst = sub.add_parser("list")
+    lst.add_argument("--status")
+    sub.add_parser("ad")
+    args = ap.parse_args()
+    cfg = config.load(args.config, args.profile)
+    if args.cmd == "run":
+        cmd_run(args, cfg)
+    elif args.cmd == "status":
+        cmd_status(args, cfg)
+    elif args.cmd == "list":
+        cmd_list(args, cfg)
+    elif args.cmd == "ad":
+        print(drafts.wanted_ad(cfg))
+
+
+if __name__ == "__main__":
+    main()

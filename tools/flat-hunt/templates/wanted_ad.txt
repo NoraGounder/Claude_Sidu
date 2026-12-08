@@ -1,0 +1,23 @@
+=== WG-Gesucht / Kleinanzeigen "Gesuch" (German) ===
+Titel: Berufstätiger {job_title_de} sucht 1–1,5-Zimmer-Wohnung oder WG-Zimmer in Pasing / Laim ab {move_in}
+
+Hallo! Ich bin {first_name}{age_de} und arbeite als {job_de} bei {employer} ({contract_de}). Ich suche ab {move_in} eine 1- bis 1,5-Zimmer-Wohnung oder ein Zimmer in einer netten WG, gerne in Pasing, Laim, Westend, Neuhausen oder Germering, nahe der S-Bahn.
+
+{about_de}
+
+Wichtig: Wohnsitzanmeldung möglich. Gerne möbliert, aber kein Muss. Budget: bis {budget_studio} € warm (Wohnung) bzw. {budget_wg} € warm (WG-Zimmer).
+Unterlagen ({documents_de}) liegen bereit. Ich spreche {languages_de}.
+
+Ich freue mich über jede Nachricht!
+{first_name}
+
+=== Facebook groups (English) ===
+Looking for a 1–1.5 room flat or a WG room in Munich west from {move_in_en}
+
+Hi all! I'm {first_name}{age_en} and I work as a {job_en} at {employer} on a permanent contract. I'm looking for a 1–1.5 room flat, or a room in a friendly flatshare, in Pasing, Laim, Westend, Neuhausen or Germering, close to the S-Bahn, from {move_in_en}.
+
+{about_en}
+
+Registration (Anmeldung) needs to be possible. Furnished is a plus. Budget up to €{budget_studio} warm for a flat, €{budget_wg} for a room. Documents ready, references on request.
+
+If you're moving out or know someone who is, I'd be grateful for a message. Thank you!
