@@ -78,16 +78,24 @@ def parse_search(html: str) -> list[dict]:
 
 def search(client, cfg) -> list[dict]:
     src = cfg["sources"]["wggesucht"]
+    urls = src.get("city_urls") or [src["city_url"]]
     items = []
-    for page in range(src.get("pages", 3)):
-        r = client.get(src["city_url"].format(page=page))
-        if r is None or r.status_code != 200:
-            break
-        found = parse_search(r.text)
-        if not found:
-            break
-        items.extend(found)
-    return items
+    for url in urls:
+        pages = src.get("pages", 3) if "{page}" in url else 1
+        for page in range(pages):
+            r = client.get(url.format(page=page))
+            if r is None or r.status_code != 200:
+                break
+            found = parse_search(r.text)
+            if not found:
+                break
+            items.extend(found)
+    seen, out = set(), []
+    for it in items:
+        if it["id"] not in seen:
+            seen.add(it["id"])
+            out.append(it)
+    return out
 
 
 def parse_detail(html: str) -> dict:

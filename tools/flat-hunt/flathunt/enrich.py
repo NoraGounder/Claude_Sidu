@@ -147,6 +147,16 @@ class Enricher:
             best = min(best, pt["min"]) if best is not None else pt["min"]
         it["commute_min"] = best
 
+    def airport(self, it: dict):
+        """Minutes from the airport S-Bahn station to the home, Monday 08:00 (arriving on an early flight)."""
+        ap = self.cfg["search"].get("airport")
+        if not ap or it.get("lat") is None:
+            return
+        r = self._route((ap["lat"], ap["lon"]), (it["lat"], it["lon"]))
+        if r:
+            it["airport_min"] = r["min"]
+            it["airport_legs"] = r["legs"]
+
     # daily life
     def supermarkets(self, it: dict):
         if it.get("lat") is None:

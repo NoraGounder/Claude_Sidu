@@ -73,6 +73,8 @@ def cmd_run(args, cfg):
             return False
         if c["id"] in found_ids or c.get("commute_min") is None or not c.get("detail_done"):
             return True
+        if c["commute_min"] <= near_enough and c.get("airport_min") is None and cfg["search"].get("airport"):
+            return True
         return reader.enabled and c.get("llm_key") != reader.key(c) and c["commute_min"] <= near_enough
 
     candidates = [c for c in st.active() if prefilter(c, cfg) and needs_work(c)]
@@ -100,6 +102,8 @@ def cmd_run(args, cfg):
         cm = it.get("commute_min")
         if cm is not None and cm <= near_enough:
             en.supermarkets(it)
+            if it.get("airport_min") is None:
+                en.airport(it)
         if plausible and (cm is None or cm <= near_enough) and (it.get("detail_done") or it["source"] not in DETAIL):
             llm.apply(it, reader.read(it))
         st.save(it)
@@ -137,7 +141,7 @@ def cmd_run(args, cfg):
     (cfg["_out_dir"] / f"digest-{stamp}.md").write_text(md)
     (cfg["_out_dir"] / "latest.md").write_text(md)
     keep = ("id", "score", "kind", "rent_warm", "size_m2", "district", "postcode", "street", "commute_min", "commute_pt",
-            "commute_bike", "walk_to_stop", "first_stop", "supermarkets_600m", "avail_from", "avail_to", "url", "title",
+            "commute_bike", "airport_min", "walk_to_stop", "first_stop", "supermarkets_600m", "avail_from", "avail_to", "url", "title",
             "flags", "plus", "highlights", "anmeldung", "parts", "online_hours", "status", "provider", "source")
     (cfg["_out_dir"] / "latest.json").write_text(json.dumps([{k: it.get(k) for k in keep} for it in ranked], ensure_ascii=False, indent=1))
     log(f"{len(ranked)} ranked, {len(rejected)} rejected -> {cfg['_out_dir'] / 'latest.md'}")

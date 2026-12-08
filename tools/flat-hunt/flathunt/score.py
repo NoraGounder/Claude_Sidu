@@ -144,6 +144,9 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
     else:
         parts["commute"] = w["commute"] * 0.3
         flags.append("commute unknown")
+    if w.get("airport"):
+        am = it.get("airport_min")
+        parts["airport"] = w["airport"] * (_lin(am, s.get("target_airport_min", 50), s.get("max_airport_min", 80)) if am is not None else 0.4)
     parts["price"] = w["price"] * _lin(warm / cap, 0.65, 1.0) if warm and cap else 0
     a_pts, a_label = area_points(it, cfg)
     it["area_label"] = a_label

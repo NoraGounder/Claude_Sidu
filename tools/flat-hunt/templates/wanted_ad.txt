@@ -1,23 +1,23 @@
 === WG-Gesucht / Kleinanzeigen "Gesuch" (German) ===
-Titel: Berufstätiger {job_title_de} sucht 1–1,5-Zimmer-Wohnung oder WG-Zimmer in Pasing / Laim ab {move_in}
+Titel: Wochenendpendler ({job_title_de}) sucht möbliertes Zimmer oder kleine Wohnung an der S8 (Germering / München-West) ab {move_in}
 
-Hallo! Ich bin {first_name}{age_de} und arbeite als {job_de} bei {employer} ({contract_de}). Ich suche ab {move_in} eine 1- bis 1,5-Zimmer-Wohnung oder ein Zimmer in einer netten WG, gerne in Pasing, Laim, Westend, Neuhausen oder Germering, nahe der S-Bahn.
+Hallo! Ich bin {first_name}{age_de} und arbeite als {job_de} bei {employer} ({contract_de}). Ich suche ab {move_in} ein möbliertes Zimmer oder eine kleine 1- bis 1,5-Zimmer-Wohnung für die Arbeitswoche, nahe der S8: Germering, Harthaus, Freiham, Neuaubing, Westkreuz oder Pasing.
 
 {about_de}
 
-Wichtig: Wohnsitzanmeldung möglich. Gerne möbliert, aber kein Muss. Budget: bis {budget_studio} € warm (Wohnung) bzw. {budget_wg} € warm (WG-Zimmer).
-Unterlagen ({documents_de}) liegen bereit. Ich spreche {languages_de}.
+Als Wochenendpendler bin ich meist nur unter der Woche da: ruhig, ordentlich, kaum Verbrauch. Wichtig: Wohnsitzanmeldung möglich. Möbliert und Internet inklusive wären ideal. Budget: bis {budget_studio} € warm (Wohnung) bzw. {budget_wg} € warm (WG-Zimmer).
+Unterlagen ({documents_de}) liegen bereit; eine Besichtigung per Videocall ist für mich ideal. Ich spreche {languages_de}.
 
 Ich freue mich über jede Nachricht!
 {first_name}
 
 === Facebook groups (English) ===
-Looking for a 1–1.5 room flat or a WG room in Munich west from {move_in_en}
+Weekly commuter looking for a furnished room or small flat on the S8 (Germering / Munich west) from {move_in_en}
 
-Hi all! I'm {first_name}{age_en} and I work as a {job_en} at {employer} on a permanent contract. I'm looking for a 1–1.5 room flat, or a room in a friendly flatshare, in Pasing, Laim, Westend, Neuhausen or Germering, close to the S-Bahn, from {move_in_en}.
+Hi all! I'm {first_name}{age_en} and I work as a {job_en} at {employer} on a permanent contract. From {move_in_en} I'm looking for a furnished room or a small 1–1.5 room flat for the working week, close to the S8: Germering, Harthaus, Freiham, Neuaubing, Westkreuz or Pasing.
 
 {about_en}
 
-Registration (Anmeldung) needs to be possible. Furnished is a plus. Budget up to €{budget_studio} warm for a flat, €{budget_wg} for a room. Documents ready, references on request.
+I'm mostly there on weekdays only: quiet, tidy, and easy to live with. Registration (Anmeldung) needs to be possible; furnished with internet would be ideal. Budget up to €{budget_studio} warm for a flat, €{budget_wg} for a room. Documents ready, and a video viewing works best for me.
 
 If you're moving out or know someone who is, I'd be grateful for a message. Thank you!

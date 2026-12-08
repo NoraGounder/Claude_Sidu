@@ -14,13 +14,14 @@ def _row(it: dict, i: int) -> str:
     if it.get("commute_pt") and it.get("commute_bike") and it["commute_bike"] < it["commute_pt"]:
         commute += f" (bike; {it['commute_pt']} by bus/walk)"
     where = (it.get("district") or it.get("area_label") or "")[:28]
+    airport = f"{it['airport_min']}" if it.get("airport_min") is not None else "?"
     avail = it.get("avail_from") or "?"
     if it.get("avail_to"):
         avail += f" to {it['avail_to']}"
     hot = " HOT" if (it.get("online_hours") is not None and it["online_hours"] <= 6) else ""
     notes = ", ".join((it.get("plus") or []) + (it.get("highlights") or []) + (it.get("flags") or []))
     return (f"| {i} | **{it['score']:.0f}**{hot} | {KIND.get(it.get('kind'), '?')} | {rent} | {size} | {where} | "
-            f"{commute} | {avail} | [{(it.get('title') or '')[:48]}]({it['url']}) | {notes} |")
+            f"{commute} | {airport} | {avail} | [{(it.get('title') or '')[:48]}]({it['url']}) | {notes} |")
 
 
 def digest(ranked: list[dict], rejected: list[dict], new_ids: set[str], drafts: dict[str, str], stats: dict) -> str:
@@ -30,13 +31,13 @@ def digest(ranked: list[dict], rejected: list[dict], new_ids: set[str], drafts: 
         "",
         f"Scanned {stats['scanned']} listings ({stats['new']} new). {len(ranked)} pass the filters, {len(rejected)} rejected.",
         "",
-        "Score out of 100: commute 30, price 20, area 15, daily life 10, fit 15, timing 10. "
+        "Score out of 100: commute 30, airport 10, price 20, area 5, daily life 10, fit 15, timing 10. "
         "`*` = warm rent estimated from cold rent. HOT = online for 6 hours or less (reply first).",
         "",
         "## New since last run",
         "",
     ]
-    head = "| # | Score | Type | Warm EUR | m2 | Area | Commute min | Free | Listing | Notes |\n|---|---|---|---|---|---|---|---|---|---|"
+    head = "| # | Score | Type | Warm EUR | m2 | Area | To work min | From airport min | Free | Listing | Notes |\n|---|---|---|---|---|---|---|---|---|---|---|"
     new = [it for it in ranked if it["id"] in new_ids]
     lines += [head] + [_row(it, i + 1) for i, it in enumerate(new[:25])] if new else ["Nothing new passed the filters."]
     lines += ["", "## Best open listings", "", head] + [_row(it, i + 1) for i, it in enumerate(ranked[:20])]

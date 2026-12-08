@@ -8,11 +8,12 @@ scrape  ->  enrich  ->  score  ->  digest + drafts  ->  you send  ->  track stat
 
 | Stage | What happens | Source |
 |---|---|---|
-| Scrape | Newest WG rooms, 1-room and larger flats | WG-Gesucht (Munich), Kleinanzeigen (Germering +10 km, Munich), Facebook groups (via Firecrawl) |
+| Scrape | Newest WG rooms, 1-room and larger flats | WG-Gesucht (Munich, Germering), Kleinanzeigen (Germering +10 km, Munich), Facebook groups (via Firecrawl) |
 | Detail | Opens the listing page: warm rent, deposit, dates, address, flatmate wishes, full text | same sites |
 | Geocode | Street or postcode to coordinates | OpenStreetMap Nominatim |
 | Commute | Door-to-door public transport time for a Monday 08:00 departure, plus an estimate with a bike parked at the work-side station | MVG journey planner |
 | Daily life | Supermarkets within 600 m, walk to the first stop | Nominatim, MVG |
+| Airport | Airport S-Bahn station to the home, Monday 08:00 | MVG journey planner |
 | Read | For listings within reach: warm rent, move-in date, Anmeldung, who may apply, wanted ads, scam signals, highlights, one personal sentence for the reply | Claude Haiku 5.5 via OpenRouter |
 | Score | 0–100 with hard filters and scam flags (below) | `config.yaml` |
 | Output | `out/latest.md` digest, `out/latest.json`, `out/drafts/*.txt` | local only |
@@ -44,10 +45,11 @@ Statuses: `new → drafted → contacted → replied → viewing → applied →
 | Part | Points | Full points when |
 |---|---|---|
 | Commute | 30 | door to door ≤ `target_commute_min` (25); zero at `max_commute_min` (40) |
+| Airport | 10 | airport S-Bahn station to home ≤ `target_airport_min` (50); zero at `max_airport_min` (80) |
 | Price | 20 | warm rent ≤ 65 % of the budget for that type; zero at the budget |
-| Area | 15 | area character from `config.yaml → areas` (lively, shops, people around) |
+| Area | 5 | area character from `config.yaml → areas` (lively, shops, people around) |
 | Daily life | 10 | ≤ 5 min walk to the first stop and 2+ supermarkets within 600 m |
-| Fit | 15 | own 1–1.5 room flat > 2+ rooms > WG; small WG and furnished get a bonus |
+| Fit | 15 | own 1–1.5 room flat > WG room > 2+ rooms; furnished, small WG and "for weekly commuters" get a bonus |
 | Timing | 10 | free between `earliest_move_in` and `latest_move_in` |
 
 Hard rejects: over budget, commute over the limit, free too late, sublet shorter than `min_months`, too small, women only, flatmate age range that excludes you, "no Anmeldung", swap offers, wanted ads.

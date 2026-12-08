@@ -18,12 +18,17 @@ search:
   target_commute_min: 25           # full commute points at or below this
   max_crow_km: 17                  # skip routing beyond this distance from work
   require_anmeldung: true          # reject listings that rule out registering an address
+  airport: {lat: 48.353766, lon: 11.786085}   # Munich Airport S-Bahn station: home is reached by S-Bahn after a flight
+  target_airport_min: 50           # full airport points at or below this
+  max_airport_min: 80              # zero airport points at or above this
 
 sources:
   wggesucht:
     enabled: true
-    city_url: "https://www.wg-gesucht.de/wg-zimmer-und-1-zimmer-wohnungen-und-wohnungen-in-Muenchen.90.0+1+2.1.{page}.html"
-    pages: 4                       # 20 listings per page, newest first
+    city_urls:                     # 20 listings per page, newest first; Germering is a separate town on WG-Gesucht
+      - "https://www.wg-gesucht.de/wg-zimmer-und-1-zimmer-wohnungen-und-wohnungen-in-Muenchen.90.0+1+2.1.{page}.html"
+      - "https://www.wg-gesucht.de/wg-zimmer-und-1-zimmer-wohnungen-und-wohnungen-in-Germering.7165.0+1+2.1.{page}.html"
+    pages: 4
   kleinanzeigen:
     enabled: true
     searches:                      # {page} is "" for page 1, "seite:N/" after
@@ -88,18 +93,19 @@ areas:
     gauting: 3
     gilching: 3
 
-weights:            # points; total 100
-  commute: 30
+weights:            # points; total 100. Tuned for a weekday base you fly into (home life is elsewhere)
+  commute: 30       # door to door to work: about 6 trips a week
+  airport: 10       # airport to home by S-Bahn: about 2 trips a week
   price: 20
-  area: 15
-  daily_life: 10    # walk to the first station + supermarkets nearby
-  fit: 15           # own place vs WG, size, furnished
+  area: 5           # area character: matters less for a place mostly used to sleep and work
+  daily_life: 10    # walk to the first station + supermarkets nearby (late arrivals)
+  fit: 15           # own place vs WG, furnished, set up for weekly commuters
   timing: 10
 
 prefs:
-  type_points: {studio: 15, flat: 12, wg: 8}
+  type_points: {studio: 15, wg: 11, flat: 10}   # own small flat best; a WG room suits a part-week base; 2+ rooms is more than needed
   wg_small_bonus: 2         # 2er/3er WG
-  furnished_bonus: 2
+  furnished_bonus: 4        # nothing to buy or move for a part-time home
   last_mile_bike: true      # count a bike parked at the work-side station
   bike_last_mile_min: 6
 
@@ -142,4 +148,5 @@ text_rules:
   positive:
     - {pattern: "anmeldung (ist )?möglich|wohnsitzanmeldung möglich|registration (is )?possible|anmeldung inklusive|kvr\\W{0,3}(is )?(possible|möglich|yes|available)|with kvr|kvr registration", label: "Anmeldung OK", points: 3}
     - {pattern: "berufstätig|professionals|young professional", label: "wants professionals", points: 2}
+    - {pattern: "wochenend(heim)?fahrer|wochenendpendler|berufspendler|pendlerzimmer|pendler-?wg|für pendler|nur unter der woche|montag bis (donnerstag|freitag)|weekly commuter|commuters? welcome", label: "suits weekly commuters", points: 3}
     - {pattern: "möbliert|furnished", label: "furnished", points: 0}
