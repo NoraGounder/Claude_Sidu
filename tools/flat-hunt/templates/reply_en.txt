@@ -1,13 +1,15 @@
-Hi{name_part},
+Hello{name_part},
 
-I saw your listing "{title}" and would love to arrange a viewing.
+I really like your listing "{title}" and would very much welcome the chance to view it.
 
-A bit about me: I'm {first_name}{age_en} and I work as a {job_en} at {employer} on a permanent contract. {about_en}
+About me: I'm {full_name}{age_en} and I work as a {job_en} at {employer_en} on a permanent contract. {background_en}
+
+{about_en}
 
 {hook_en}
 
-I'm looking to move in from {move_in_en} for the long term. I can view it {viewing_slots_en}, and I'm happy to send my documents in advance. Could I register my address (Anmeldung) at the flat?
+I'm looking to move in from {move_in_en} for the long term. I can view it {viewing_slots_en}, and I'm happy to send any documents you need. {anmeldung_en}
 
-Best regards,
-{first_name}
+Thank you and best regards,
+{full_name}
 {phone}

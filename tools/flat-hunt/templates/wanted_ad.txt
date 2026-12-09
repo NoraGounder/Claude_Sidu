@@ -28,7 +28,7 @@ Ich freue mich über jede Nachricht!
 
 Weekly commuter looking for a furnished room or small flat on the S8 (Germering / Munich west) from {move_in_en}
 
-Hi all! I'm {first_name}{age_en} and I work as a {job_en} at {employer} on a permanent contract. From {move_in_en} I'm looking for a furnished room or a small 1–1.5 room flat for the working week, close to the S8: Germering, Harthaus, Freiham, Neuaubing, Westkreuz or Pasing.
+Hi all! I'm {first_name}{age_en} and I work as a {job_en} at {employer_en} on a permanent contract. From {move_in_en} I'm looking for a furnished room or a small 1–1.5 room flat for the working week, close to the S8: Germering, Harthaus, Freiham, Neuaubing, Westkreuz or Pasing.
 
 {about_en}
 

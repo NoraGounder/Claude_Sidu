@@ -8,8 +8,12 @@ me:
   job_title_de: Ingenieur             # short, for ad titles
   job_de: Maschinenbauingenieur
   job_en: mechanical engineer
-  employer: Example Space GmbH
+  employer: der Example Space GmbH  # reads "bei {employer}"
+  employer_en: Example Space GmbH    # optional; defaults to employer
   contract_de: unbefristeter Arbeitsvertrag
+  # Optional: one line of experience; leave out to skip it.
+  background_de: Ich bin Maschinenbauingenieur mit zehn Jahren Berufserfahrung.
+  background_en: I'm a mechanical engineer with ten years of experience.
   phone: "+49 000 0000000"
   languages_de: "Deutsch (Grundkenntnisse) und Englisch"
   # One or two honest lines that make you an easy tenant or flatmate.

@@ -54,6 +54,24 @@ def _age(me) -> dict:
     return {"age_de": f", {age} Jahre alt," if age else "", "age_en": f", {age}," if age else ""}
 
 
+def _anmeldung(it: dict) -> dict:
+    """Ask about registering the address only when the listing doesn't already say yes."""
+    if it.get("anmeldung") == "yes":
+        return {"anmeldung_flat_de": "", "anmeldung_wg_de": "", "anmeldung_en": ""}
+    return {
+        "anmeldung_flat_de": "Wichtig für mich: Ist eine Wohnsitzanmeldung möglich?",
+        "anmeldung_wg_de": "Wichtig für mich: Kann ich mich unter der Adresse anmelden?",
+        "anmeldung_en": "Could I register my address (Anmeldung) at the flat?",
+    }
+
+
+def _optional(fields: dict, me: dict) -> None:
+    """Profile lines that may be left out: empty rather than "…"."""
+    for k in ("background_de", "background_en"):
+        fields[k] = me.get(k) or ""
+    fields["employer_en"] = me.get("employer_en") or me.get("employer") or "…"
+
+
 def render(it: dict, cfg: dict) -> str:
     """German first, always: most landlords answer German messages. English listings also get an English version below."""
     me = defaultdict(lambda: "…", cfg.get("me") or {})
@@ -68,11 +86,19 @@ def render(it: dict, cfg: dict) -> str:
         move_in=_date_de(mi),
         move_in_en=_date_en(mi),
         **_age(me),
+        **_anmeldung(it),
     )
+    _optional(fields, cfg.get("me") or {})
     text = (ROOT / "templates" / tmpl).read_text().format_map(fields)
     if is_english(it):
         text = text.rstrip() + "\n\n---\n(English version)\n\n" + (ROOT / "templates" / "reply_en.txt").read_text().format_map(fields)
-    return text
+    return _tidy(text)
+
+
+def _tidy(text: str) -> str:
+    """Drop the gaps an empty optional line leaves behind."""
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text)
 
 
 def wanted_ad(cfg: dict) -> str:
@@ -86,4 +112,5 @@ def wanted_ad(cfg: dict) -> str:
         budget_studio=cfg["search"]["max_rent"]["studio"],
         budget_wg=cfg["search"]["max_rent"]["wg"],
     )
-    return (ROOT / "templates" / "wanted_ad.txt").read_text().format_map(fields)
+    _optional(fields, me)
+    return _tidy((ROOT / "templates" / "wanted_ad.txt").read_text().format_map(fields))
