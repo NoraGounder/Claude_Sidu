@@ -37,6 +37,25 @@ sources:
       - "https://www.kleinanzeigen.de/s-wohnung-mieten/muenchen/{page}c203l6411"
       - "https://www.kleinanzeigen.de/s-auf-zeit-wg/muenchen/{page}c199l6411"
     pages: 2
+  ohnemakler:                       # private landlords; the Germering page lists everything within ~10 km
+    enabled: true
+    urls:
+      - "https://www.ohne-makler.net/immobilien/wohnung-mieten/bayern/germering/"
+  wunderflats:                      # furnished, all-inclusive rent; plain city pages only (robots.txt blocks the API)
+    enabled: true
+    url: "https://wunderflats.com/en/furnished-apartments/munich"
+    pages: 13                       # 30 per page
+  housinganywhere:                  # furnished; nearest 23 per page, query-string pages are off limits
+    enabled: true
+    urls:
+      - "https://housinganywhere.com/s/Germering--Germany"
+      - "https://housinganywhere.com/s/Germering--Germany/studio-for-rent"
+      - "https://housinganywhere.com/s/Germering--Germany/private-rooms"
+      - "https://housinganywhere.com/s/Germering--Germany/apartment-for-rent"
+  mrlodge:                          # Munich agency for furnished flats, rent incl. utilities, Anmeldung possible
+    enabled: true
+    url: "https://www.mrlodge.de/wohnen-auf-zeit-muenchen"
+    pages: 13                       # 15 per page, sorted by free-from date
   facebook:
     enabled: true                  # fetched by Claude via Firecrawl (public groups only), see README
     pages_per_group: 2             # 3 posts per page

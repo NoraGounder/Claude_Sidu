@@ -84,8 +84,12 @@ WG-Gesucht's robots.txt disallows its message-sending page, and both sites ban a
 | Kleinanzeigen | Public search and ad pages, read directly | Free |
 | Facebook groups | Firecrawl provider `scrapecreators / facebook/group-posts`, called by Claude; saved JSON goes to `--facebook-json` | Public groups only. About 1 Firecrawl credit per 3 posts. Mostly noise (wanted ads, sales), so the parser rejects most posts |
 | ImmobilienScout24 | Not scraped: it blocks scripts, and getting around that is off the table | Saved search with instant email alerts, read through the Gmail connector (parser to be built once Gmail is connected) |
-| Immowelt / Immonet | Not scraped (HTTP 403) | Same approach as ImmoScout if needed |
-| Wunderflats, Mr. Lodge, HousingAnywhere | Reachable, not built yet | Furnished mid-term flats; check that registering your address (Anmeldung) is allowed |
+| Ohne-Makler.net | Germering search page (everything within about 10 km), plus each listing page for running costs | Private landlords, no agent fee. Card rent is cold; the listing page adds Nebenkosten and Heizkosten (heating estimated at 1.20 EUR/m2 when not listed) |
+| Wunderflats | Plain Munich city pages, 30 listings each with embedded JSON (price, size, free-from date, coordinates) | Furnished, all-inclusive rent. robots.txt blocks the API and filtered URLs, so only plain pages are read. Anmeldung is not given per listing |
+| HousingAnywhere | Four plain Germering pages (all, studios, private rooms, flats), 23 nearest listings each | Furnished, bills included. Each listing says whether Anmeldung is possible; that field beats the LLM. Query-string pages are off limits in robots.txt |
+| Mr. Lodge | Plain list `/wohnen-auf-zeit-muenchen/<page>`, about 15 per page with street and postcode | Furnished flats on 6-48 month leases; rent includes utilities, electricity and internet; Anmeldung possible. Pricey: most are over the limits |
+| Immowelt / Immonet | Not scraped (HTTP 403; Immonet now redirects to Immowelt) | Same approach as ImmoScout if needed |
+| Wohnungsbörse.net | Not scraped (redirects to ImmoScout24) | Covered by the ImmoScout alerts |
 
 ### Facebook in a Claude run
 

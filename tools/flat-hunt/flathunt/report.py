@@ -61,6 +61,9 @@ def digest(ranked: list[dict], rejected: list[dict], new_ids: set[str], drafts: 
 
 
 SENT = ("contacted", "replied", "viewing", "applied")
+SOURCE_NAMES = {"wg-gesucht": "WG-Gesucht", "kleinanzeigen": "Kleinanzeigen", "ohne-makler": "Ohne-Makler",
+                "wunderflats": "Wunderflats", "housinganywhere": "HousingAnywhere", "mrlodge": "Mr. Lodge",
+                "facebook": "Facebook"}
 
 
 def _contact_url(it: dict) -> str | None:
@@ -105,6 +108,9 @@ def outreach(items: list[dict], texts: dict[str, str], limit: int = 15) -> str:
         "",
         "- WG-Gesucht: use the **Message** link (it opens the contact form; you need to be logged in).",
         "- Kleinanzeigen: open the listing and press **Nachricht schreiben**.",
+        "- Ohne-Makler: the form *Nachricht direkt an den Vermieter senden* is at the bottom of the listing.",
+        "- Mr. Lodge: press **Jetzt direkt anfragen** on the listing.",
+        "- Wunderflats / HousingAnywhere: message or request to book on the listing (needs an account).",
         "- Replace `[Telefonnummer]` with your number before sending (or add it to profile.local.yaml).",
         "- After sending, tell Claude which ones you sent, so they move to *Already contacted*.",
         "",
@@ -112,7 +118,7 @@ def outreach(items: list[dict], texts: dict[str, str], limit: int = 15) -> str:
     if not todo:
         lines += ["Nothing waiting to be sent.", ""]
     for i, it in enumerate(todo, 1):
-        src = "WG-Gesucht" if "wg-gesucht" in (it.get("url") or "") else "Kleinanzeigen" if "kleinanzeigen" in (it.get("url") or "") else (it.get("source") or "")
+        src = SOURCE_NAMES.get(it.get("source"), it.get("source") or "")
         links = [f"[Listing]({it['url']})"]
         if _contact_url(it):
             links.append(f"[Message]({_contact_url(it)})")

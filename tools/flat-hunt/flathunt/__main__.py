@@ -16,11 +16,12 @@ from . import config, drafts, llm, report
 from .enrich import Enricher
 from .http import Client
 from .score import medians, score
-from .sources import facebook, kleinanzeigen, wggesucht
+from .sources import facebook, housinganywhere, kleinanzeigen, mrlodge, ohnemakler, wggesucht, wunderflats
 from .store import STATUSES, Store
 
-SOURCES = {"wggesucht": wggesucht, "kleinanzeigen": kleinanzeigen}
-DETAIL = {"wg-gesucht": wggesucht, "kleinanzeigen": kleinanzeigen}
+SOURCES = {"wggesucht": wggesucht, "kleinanzeigen": kleinanzeigen, "ohnemakler": ohnemakler,
+           "wunderflats": wunderflats, "housinganywhere": housinganywhere, "mrlodge": mrlodge}
+DETAIL = {"wg-gesucht": wggesucht, "kleinanzeigen": kleinanzeigen, "ohne-makler": ohnemakler}
 
 
 def log(msg: str):

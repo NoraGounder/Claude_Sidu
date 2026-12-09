@@ -196,7 +196,7 @@ def apply(it: dict, x: dict | None) -> None:
     if it.get("furnished") is None and isinstance(x.get("furnished"), bool):
         it["furnished"] = x["furnished"]
 
-    it["anmeldung"] = x.get("anmeldung") or "unknown"
+    it["anmeldung"] = it.get("anmeldung_src") or x.get("anmeldung") or "unknown"  # a site's own field wins
     who = x.get("who")
     if who == "women_only":
         it["women_only"] = True
