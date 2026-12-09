@@ -1,17 +1,11 @@
 Guten Tag{name_part},
 
-Ihre Wohnung „{title}" gefällt mir sehr gut, und ich würde sie gerne besichtigen.
+ich interessiere mich sehr für Ihre Wohnung und würde sie gerne besichtigen.
 
-Zu meiner Person: Ich bin {full_name}{age_de} und arbeite als {job_de} bei {employer} ({contract_de}). {background_de}
+Ich bin {full_name}{age_de} und arbeite als {job_de} bei {employer} ({contract_de}). {about_de}
 
-{about_de}
+Einzug ab {move_in} wäre ideal. {anmeldung_flat_de} Unterlagen sende ich gerne zu. Besichtigung gerne {viewing_slots_de}; ich spreche {languages_de}.
 
-{hook}
-
-Ich suche ab {move_in} langfristig. Für eine Besichtigung passt es mir {viewing_slots_de}. Unterlagen ({documents_de}) sende ich Ihnen gerne zu. {anmeldung_flat_de}
-
-Ich spreche {languages_de}; die Besichtigung kann gerne auch auf Englisch stattfinden.
-
-Vielen Dank und freundliche Grüße
+Mit freundlichen Grüßen
 {full_name}
 {phone}

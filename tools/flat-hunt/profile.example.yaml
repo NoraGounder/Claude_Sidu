@@ -10,12 +10,9 @@ me:
   job_en: mechanical engineer
   employer: der Example Space GmbH  # reads "bei {employer}"
   employer_en: Example Space GmbH    # optional; defaults to employer
-  contract_de: unbefristeter Arbeitsvertrag
-  # Optional: one line of experience; leave out to skip it.
-  background_de: Ich bin Maschinenbauingenieur mit zehn Jahren Berufserfahrung.
-  background_en: I'm a mechanical engineer with ten years of experience.
+  contract_de: unbefristet          # reads "bei {employer} ({contract_de})"
   phone: "+49 000 0000000"
-  languages_de: "Deutsch (Grundkenntnisse) und Englisch"
+  languages_de: "Deutsch und Englisch"
   # One or two honest lines that make you an easy tenant or flatmate.
   about_de: >-
     Ich bin ruhig, Nichtraucher und ordentlich. Unter der Woche arbeite ich in der Nähe,
@@ -24,8 +21,8 @@ me:
     I'm quiet, a non-smoker and tidy. I work nearby during the week and spend most
     weekends with my family.
   documents_de: "Arbeitsvertrag, Gehaltsnachweise und Ausweis"
-  viewing_slots_de: "montags bis donnerstags ab 18 Uhr; alternativ gerne auch per Videocall"
-  viewing_slots_en: "Monday to Thursday after 6 pm, or any time by video call"
+  viewing_slots_de: "Mo–Do ab 18 Uhr oder per Video"
+  viewing_slots_en: "Mon–Thu after 6 pm or by video call"
 
 work:
   label: Office

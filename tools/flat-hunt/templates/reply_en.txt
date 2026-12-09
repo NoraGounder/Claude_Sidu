@@ -1,15 +1,11 @@
 Hello{name_part},
 
-I really like your listing "{title}" and would very much welcome the chance to view it.
+I'm very interested in your place and would love to view it.
 
-About me: I'm {full_name}{age_en} and I work as a {job_en} at {employer_en} on a permanent contract. {background_en}
+I'm {full_name}{age_en} and I work as a {job_en} at {employer_en} on a permanent contract. {about_en}
 
-{about_en}
+I'd like to move in from {move_in_en}. {anmeldung_en} Happy to send documents, and I can view it {viewing_slots_en}.
 
-{hook_en}
-
-I'm looking to move in from {move_in_en} for the long term. I can view it {viewing_slots_en}, and I'm happy to send any documents you need. {anmeldung_en}
-
-Thank you and best regards,
+Best regards,
 {full_name}
 {phone}

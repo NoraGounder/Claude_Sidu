@@ -5,7 +5,7 @@ Hallo! Ich bin {first_name}{age_de} und arbeite als {job_de} bei {employer} ({co
 
 {about_de}
 
-Als Wochenendpendler bin ich meist nur unter der Woche da: ruhig, ordentlich, kaum Verbrauch. Wichtig: Wohnsitzanmeldung möglich. Möbliert und Internet inklusive wären ideal. Budget: bis {budget_studio} € warm (Wohnung) bzw. {budget_wg} € warm (WG-Zimmer).
+Wichtig: Wohnsitzanmeldung möglich. Möbliert und Internet inklusive wären ideal. Budget: bis {budget_studio} € warm (Wohnung) bzw. {budget_wg} € warm (WG-Zimmer).
 Unterlagen ({documents_de}) liegen bereit; eine Besichtigung per Videocall ist für mich ideal. Ich spreche {languages_de}.
 
 Ich freue mich über jede Nachricht!
@@ -18,7 +18,7 @@ Hallo! Ich bin {first_name}{age_de} und arbeite als {job_de} bei {employer} ({co
 
 {about_de}
 
-Als Wochenendpendler bin ich meist nur unter der Woche da: ruhig, ordentlich, kaum Verbrauch. Wichtig: Wohnsitzanmeldung möglich. Möbliert und Internet inklusive wären ideal. Budget: bis {budget_studio} € warm (Wohnung) bzw. {budget_wg} € warm (WG-Zimmer).
+Wichtig: Wohnsitzanmeldung möglich. Möbliert und Internet inklusive wären ideal. Budget: bis {budget_studio} € warm (Wohnung) bzw. {budget_wg} € warm (WG-Zimmer).
 Unterlagen ({documents_de}) liegen bereit; eine Besichtigung per Videocall ist für mich ideal. Ich spreche {languages_de}.
 
 Ich freue mich über jede Nachricht!
@@ -32,6 +32,6 @@ Hi all! I'm {first_name}{age_en} and I work as a {job_en} at {employer_en} on a 
 
 {about_en}
 
-I'm mostly there on weekdays only: quiet, tidy, and easy to live with. Registration (Anmeldung) needs to be possible; furnished with internet would be ideal. Budget up to €{budget_studio} warm for a flat, €{budget_wg} for a room. Documents ready, and a video viewing works best for me.
+Registration (Anmeldung) needs to be possible; furnished with internet would be ideal. Budget up to €{budget_studio} warm for a flat, €{budget_wg} for a room. Documents ready, and a video viewing works best for me.
 
 If you're moving out or know someone who is, I'd be grateful for a message. Thank you!
