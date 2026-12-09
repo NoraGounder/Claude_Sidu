@@ -38,7 +38,11 @@ case "${1:-}" in
       mkdir -p data
       python3 -m flathunt state import "$STATE/state"
     fi
-    # what the laptop's send rounds sent: mark those listings contacted
+    # listings the laptop session found in Sid's browser (ImmoScout24): load them before the send log
+    if [ -f "$STATE/found.jsonl" ] && [ -f data/flathunt.db ]; then
+      python3 -m flathunt found "$STATE/found.jsonl"
+    fi
+    # what the laptop session sent and heard back: contacted, replied, viewing ...
     if [ -f "$STATE/sent.jsonl" ] && [ -f data/flathunt.db ]; then
       python3 -m flathunt sent "$STATE/sent.jsonl"
     fi
@@ -49,6 +53,7 @@ case "${1:-}" in
     [ -f profile.local.yaml ] && cp profile.local.yaml "$STATE/profile.local.yaml"
     mkdir -p "$STATE/out/digests"
     for f in out/latest.md out/latest.json out/outreach.md; do [ -f "$f" ] && cp "$f" "$STATE/out/"; done
+    [ -f profile.local.yaml ] && python3 -m flathunt messages "$STATE/out/messages.md" >/dev/null
     if [ -d out/drafts ]; then rm -rf "$STATE/out/drafts" && cp -r out/drafts "$STATE/out/drafts"; fi
     find out -maxdepth 1 -name 'digest-*.md' -mtime -3 -exec cp {} "$STATE/out/digests/" \;
     cd "$STATE"

@@ -116,12 +116,22 @@ exported as text (`state/listings.jsonl`, `state/cache.jsonl`), and the latest d
 clones it when missing. After changing a listing's status (`python -m flathunt status <id> contacted`),
 run `./state.sh save` so the change survives the next fresh machine.
 
-### Send rounds from the laptop
+### The laptop session: ImmoScout24, sending, replies
 
-Sending happens in a local session of the Claude desktop app, opened on a clone of the private
-repo, using the app's built-in Browser pane (logged in to the listing sites). The private repo's
-`CLAUDE.md` tells that session what to do: pull the newest `out/outreach.md`, fill 5 contact forms,
-send only after Sid says "send", and append what happened to `sent.jsonl` (`sent`, `gone` or
-`skipped`). `./state.sh load` applies that log on the next cloud run (`python -m flathunt sent FILE`):
-sent listings become *contacted*, removed ones *ignored*. The profile in the private repo is the
-source of truth, so a phone number added there reaches the next drafts.
+A local Claude session on Sid's computer, opened on a clone of the private repo, works in his own
+logged-in browser (Claude in Chrome or the desktop app's Browser pane). The private repo's
+`CLAUDE.md` tells it what to do on "flat hunt":
+
+1. **Inbox**: read replies on the sites (and Gmail), record `replied` / `viewing` / `rejected`, and
+   draft answers for Sid to approve.
+2. **Scout**: search ImmoScout24 (which blocks scripts) and append what it finds to `found.jsonl`.
+   Clear fits in the S8 corridor are messaged right away from `out/messages.md`.
+3. **Send**: work down `out/outreach.md`. In `review` mode Sid says "send" per batch; in `auto`
+   mode it sends listings above a score on its own. At most 10 a day, and it never works around a
+   captcha.
+
+Everything it did goes into `sent.jsonl`. On the next cloud run, `./state.sh load` loads
+`found.jsonl` (`python -m flathunt found FILE`: routed, scored and drafted like any listing) and
+then applies `sent.jsonl` (`python -m flathunt sent FILE`: statuses only move forward). The
+profile in the private repo is the source of truth, and `state.sh save` writes
+`out/messages.md`, the ready-made messages for listings contacted between runs.

@@ -17,7 +17,7 @@ from . import config, drafts, llm, report
 from .enrich import Enricher
 from .http import Client
 from .score import medians, score
-from .sources import facebook, housinganywhere, kleinanzeigen, mrlodge, ohnemakler, wggesucht, wunderflats
+from .sources import browser, facebook, housinganywhere, kleinanzeigen, mrlodge, ohnemakler, wggesucht, wunderflats
 from .store import STATUSES, Store
 
 SOURCES = {"wggesucht": wggesucht, "kleinanzeigen": kleinanzeigen, "ohnemakler": ohnemakler,
@@ -193,9 +193,16 @@ def cmd_list(args, cfg):
         print(f"{it.get('score') or 0:5.1f}  {it['status']:9} {it['id']:18} {it.get('rent_warm')}EUR {it.get('commute_min')}min  {it['url']}")
 
 
+# what the laptop session may report, and the status each result moves a listing to
+RESULTS = {"sent": "contacted", "replied": "replied", "viewing": "viewing", "applied": "applied",
+           "won": "won", "rejected": "rejected", "gone": "ignored"}
+ORDER = ("new", "drafted", "contacted", "replied", "viewing", "applied", "won")
+
+
 def cmd_sent(args, cfg):
-    """Apply the send log the laptop session keeps in the private repo (one JSON object per line):
-    {"id": ..., "result": "sent" | "gone" | "skipped", "at": ...}. Only moves listings forward."""
+    """Apply the log the laptop session keeps in the private repo (one JSON object per line):
+    {"id": ..., "result": "sent" | "replied" | "viewing" | "rejected" | "gone" | "skipped", "at": ..., "note": ...}.
+    Listings only move forward: a later line never undoes an earlier one."""
     path = Path(args.file)
     if not path.exists():
         print(f"no send log at {path}")
@@ -207,19 +214,42 @@ def cmd_sent(args, cfg):
             e = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(e, dict) or not isinstance(e.get("id"), str):
+        if not isinstance(e, dict) or not isinstance(e.get("id"), str) or e.get("result") not in RESULTS:
             continue
         it = st.get(e["id"])
-        if not it or it["status"] not in ("new", "drafted"):
+        if not it or it["status"] not in ORDER:
+            continue  # unknown, or already rejected / ignored
+        to = RESULTS[e["result"]]
+        if to in ORDER and ORDER.index(to) <= ORDER.index(it["status"]):
             continue
-        if e.get("result") == "sent":
-            st.set_status(it["id"], "contacted", f"sent {e.get('at', '')}".strip())
-            moved += 1
-        elif e.get("result") == "gone":
-            st.set_status(it["id"], "ignored", "offline when the send round opened it")
-            moved += 1
+        if e["result"] == "gone" and it["status"] not in ("new", "drafted"):
+            continue
+        note = e["result"] if e["result"] != "gone" else "offline when the send round opened it"
+        note = " ".join(str(x) for x in (note, e.get("at") or "", e.get("note") or "") if x)[:300]
+        st.set_status(it["id"], to, note)
+        moved += 1
     st.commit()
     print(f"send log: {moved} listings updated")
+
+
+def cmd_found(args, cfg):
+    """Load listings the laptop session found in Sid's browser (found.jsonl in the private repo)."""
+    path = Path(args.file)
+    if not path.exists():
+        print(f"no found log at {path}")
+        return
+    st = Store(cfg["_data_dir"] / "flathunt.db")
+    items = browser.load(path)
+    new = sum(st.upsert(it, it["seen_at"]) for it in items)
+    st.commit()
+    print(f"found log: {len(items)} recent listings, {new} new")
+
+
+def cmd_messages(args, cfg):
+    """The ready-made messages, for listings the laptop session contacts before the next run."""
+    Path(args.file).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.file).write_text(drafts.generic(cfg))
+    print(f"messages: {args.file}")
 
 
 def cmd_state(args, cfg):
@@ -248,8 +278,12 @@ def main():
     lst.add_argument("--status")
     sub.add_parser("ad")
     sub.add_parser("outreach", help="rewrite out/outreach.md (send list) from the database, without scraping")
-    sn = sub.add_parser("sent", help="mark listings from the laptop's send log (sent.jsonl) as contacted")
+    sn = sub.add_parser("sent", help="apply the laptop's send log (sent.jsonl): contacted, replied, viewing ...")
     sn.add_argument("file")
+    fd = sub.add_parser("found", help="load listings the laptop found in the browser (found.jsonl)")
+    fd.add_argument("file")
+    ms = sub.add_parser("messages", help="write the ready-made messages for the laptop session")
+    ms.add_argument("file")
     sp = sub.add_parser("state", help="export or import the database as text (for a private git repo)")
     sp.add_argument("action", choices=("export", "import"))
     sp.add_argument("folder")
@@ -265,6 +299,10 @@ def main():
         cmd_outreach(args, cfg)
     elif args.cmd == "sent":
         cmd_sent(args, cfg)
+    elif args.cmd == "found":
+        cmd_found(args, cfg)
+    elif args.cmd == "messages":
+        cmd_messages(args, cfg)
     elif args.cmd == "ad":
         print(drafts.wanted_ad(cfg))
     elif args.cmd == "state":

@@ -81,6 +81,25 @@ def _tidy(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text)
 
 
+def generic(cfg: dict) -> str:
+    """The three messages without a listing, as markdown: for listings found and contacted between runs."""
+    mi = move_in({}, cfg)
+    english = {"title": "flat", "description": "the room is available and we are looking for you", "kind": "flat"}
+    parts = [
+        "# Ready-made messages",
+        "",
+        "For listings the laptop session contacts before the next run has drafted them (ImmoScout24 first of "
+        f"all). Written for a move-in on {_date_de(mi)}: if the listing is free later, use its date. If the "
+        "listing already says registration (Anmeldung) is possible, leave that question out.",
+        "",
+        "## Flat or studio (German)", "", "```text", render({"kind": "flat"}, cfg).strip(), "```", "",
+        "## WG room (German)", "", "```text", render({"kind": "wg"}, cfg).strip(), "```", "",
+        "## English (only under the German one, for listings written in English)", "", "```text",
+        render(english, cfg).split("(English version)", 1)[1].strip(), "```", "",
+    ]
+    return "\n".join(parts)
+
+
 def wanted_ad(cfg: dict) -> str:
     me = cfg.get("me") or {}
     fields = defaultdict(lambda: "…", me)

@@ -63,7 +63,7 @@ def digest(ranked: list[dict], rejected: list[dict], new_ids: set[str], drafts: 
 SENT = ("contacted", "replied", "viewing", "applied")
 SOURCE_NAMES = {"wg-gesucht": "WG-Gesucht", "kleinanzeigen": "Kleinanzeigen", "ohne-makler": "Ohne-Makler",
                 "wunderflats": "Wunderflats", "housinganywhere": "HousingAnywhere", "mrlodge": "Mr. Lodge",
-                "facebook": "Facebook"}
+                "facebook": "Facebook", "immoscout": "ImmoScout24"}
 
 
 def _contact_url(it: dict) -> str | None:
@@ -111,7 +111,8 @@ def outreach(items: list[dict], texts: dict[str, str], limit: int = 15) -> str:
         "- Ohne-Makler: the form *Nachricht direkt an den Vermieter senden* is at the bottom of the listing.",
         "- Mr. Lodge: press **Jetzt direkt anfragen** on the listing.",
         "- Wunderflats / HousingAnywhere: message or request to book on the listing (needs an account).",
-        "- A send round on the laptop records what it sent in `sent.jsonl`; the next run moves those to *Already contacted*.",
+        "- ImmoScout24: press **Nachricht schreiben** on the listing.",
+        "- The laptop session records what it sent and heard back in `sent.jsonl`; the next run moves those to *Already contacted*.",
         "",
     ]
     if any("[Telefonnummer]" in (texts.get(it["id"]) or "") for it in todo):
@@ -135,7 +136,8 @@ def outreach(items: list[dict], texts: dict[str, str], limit: int = 15) -> str:
             lines += ["", "Notes: " + "; ".join(notes)]
         lines += ["", "```text", texts[it["id"]].strip(), "```", ""]
     if sent:
-        lines += ["## Already contacted", "", "| Status | Score | Listing |", "|---|---|---|"]
-        lines += [f"| {x['status']} | {x.get('score') or 0:.0f} | [{(x.get('title') or '')[:60]}]({x['url']}) |" for x in sent]
+        lines += ["## Already contacted", "", "| Status | Score | Listing | Note |", "|---|---|---|---|"]
+        lines += [f"| {x['status']} | {x.get('score') or 0:.0f} | [{(x.get('title') or '')[:60]}]({x['url']}) "
+                  f"| {(x.get('note') or '').replace('|', '/')[:120]} |" for x in sent]
         lines.append("")
     return "\n".join(lines) + "\n"
