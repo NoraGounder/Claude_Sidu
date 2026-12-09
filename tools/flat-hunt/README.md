@@ -115,3 +115,13 @@ exported as text (`state/listings.jsonl`, `state/cache.jsonl`), and the latest d
 `FLATHUNT_STATE_REPO` is the private checkout (default `/workspace/flat-hunt-data`); `FLATHUNT_STATE_URL`
 clones it when missing. After changing a listing's status (`python -m flathunt status <id> contacted`),
 run `./state.sh save` so the change survives the next fresh machine.
+
+### Send rounds from the laptop
+
+Sending happens in a local session of the Claude desktop app, opened on a clone of the private
+repo, using the app's built-in Browser pane (logged in to the listing sites). The private repo's
+`CLAUDE.md` tells that session what to do: pull the newest `out/outreach.md`, fill 5 contact forms,
+send only after Sid says "send", and append what happened to `sent.jsonl` (`sent`, `gone` or
+`skipped`). `./state.sh load` applies that log on the next cloud run (`python -m flathunt sent FILE`):
+sent listings become *contacted*, removed ones *ignored*. The profile in the private repo is the
+source of truth, so a phone number added there reaches the next drafts.

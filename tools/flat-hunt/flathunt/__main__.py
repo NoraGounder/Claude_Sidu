@@ -11,6 +11,7 @@ import argparse
 import datetime as dt
 import json
 import sys
+from pathlib import Path
 
 from . import config, drafts, llm, report
 from .enrich import Enricher
@@ -192,6 +193,35 @@ def cmd_list(args, cfg):
         print(f"{it.get('score') or 0:5.1f}  {it['status']:9} {it['id']:18} {it.get('rent_warm')}EUR {it.get('commute_min')}min  {it['url']}")
 
 
+def cmd_sent(args, cfg):
+    """Apply the send log the laptop session keeps in the private repo (one JSON object per line):
+    {"id": ..., "result": "sent" | "gone" | "skipped", "at": ...}. Only moves listings forward."""
+    path = Path(args.file)
+    if not path.exists():
+        print(f"no send log at {path}")
+        return
+    st = Store(cfg["_data_dir"] / "flathunt.db")
+    moved = 0
+    for line in path.read_text().splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(e, dict) or not isinstance(e.get("id"), str):
+            continue
+        it = st.get(e["id"])
+        if not it or it["status"] not in ("new", "drafted"):
+            continue
+        if e.get("result") == "sent":
+            st.set_status(it["id"], "contacted", f"sent {e.get('at', '')}".strip())
+            moved += 1
+        elif e.get("result") == "gone":
+            st.set_status(it["id"], "ignored", "offline when the send round opened it")
+            moved += 1
+    st.commit()
+    print(f"send log: {moved} listings updated")
+
+
 def cmd_state(args, cfg):
     st = Store(cfg["_data_dir"] / "flathunt.db")
     res = st.export_state(args.folder) if args.action == "export" else st.import_state(args.folder)
@@ -218,6 +248,8 @@ def main():
     lst.add_argument("--status")
     sub.add_parser("ad")
     sub.add_parser("outreach", help="rewrite out/outreach.md (send list) from the database, without scraping")
+    sn = sub.add_parser("sent", help="mark listings from the laptop's send log (sent.jsonl) as contacted")
+    sn.add_argument("file")
     sp = sub.add_parser("state", help="export or import the database as text (for a private git repo)")
     sp.add_argument("action", choices=("export", "import"))
     sp.add_argument("folder")
@@ -231,6 +263,8 @@ def main():
         cmd_list(args, cfg)
     elif args.cmd == "outreach":
         cmd_outreach(args, cfg)
+    elif args.cmd == "sent":
+        cmd_sent(args, cfg)
     elif args.cmd == "ad":
         print(drafts.wanted_ad(cfg))
     elif args.cmd == "state":

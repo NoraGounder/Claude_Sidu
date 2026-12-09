@@ -112,7 +112,7 @@ def outreach(items: list[dict], texts: dict[str, str], limit: int = 15) -> str:
         "- Mr. Lodge: press **Jetzt direkt anfragen** on the listing.",
         "- Wunderflats / HousingAnywhere: message or request to book on the listing (needs an account).",
         "- Replace `[Telefonnummer]` with your number before sending (or add it to profile.local.yaml).",
-        "- After sending, tell Claude which ones you sent, so they move to *Already contacted*.",
+        "- A send round on the laptop records what it sent in `sent.jsonl`; the next run moves those to *Already contacted*.",
         "",
     ]
     if not todo:

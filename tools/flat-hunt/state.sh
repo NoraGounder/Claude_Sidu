@@ -2,7 +2,8 @@
 # Keep the pipeline's private state in a private git repo, never in this public one:
 # profile.local.yaml, the listings database (as text) and the latest digest and drafts.
 #
-#   ./state.sh load            restore profile and database if this machine has none (fresh cloud container)
+#   ./state.sh load            pull the private repo, take its profile, restore the database if this machine
+#                              has none (fresh cloud container) and apply the laptop's send log (sent.jsonl)
 #   ./state.sh save "message"  export the database and outputs, commit and push
 #
 # FLATHUNT_STATE_REPO: path of the private repo's checkout (default /workspace/flat-hunt-data)
@@ -28,13 +29,18 @@ ensure_checkout() {
 case "${1:-}" in
   load)
     ensure_checkout
-    if [ -f "$STATE/profile.local.yaml" ] && [ ! -f profile.local.yaml ]; then
+    # the private repo is the source of truth for the profile: the laptop session may update it (phone number)
+    if [ -f "$STATE/profile.local.yaml" ] && ! cmp -s "$STATE/profile.local.yaml" profile.local.yaml; then
       cp "$STATE/profile.local.yaml" profile.local.yaml
-      echo "state: profile restored"
+      echo "state: profile updated from the private repo"
     fi
     if [ ! -f data/flathunt.db ] && [ -f "$STATE/state/listings.jsonl" ]; then
       mkdir -p data
       python3 -m flathunt state import "$STATE/state"
+    fi
+    # what the laptop's send rounds sent: mark those listings contacted
+    if [ -f "$STATE/sent.jsonl" ] && [ -f data/flathunt.db ]; then
+      python3 -m flathunt sent "$STATE/sent.jsonl"
     fi
     ;;
   save)
@@ -56,6 +62,8 @@ case "${1:-}" in
     git branch -M main
     for i in 1 2 3 4; do
       git -c push.negotiate=true push -q -u origin main && break
+      # the laptop session may have pushed sent.jsonl meanwhile: take it in and try again
+      git pull -q --rebase origin main || { git rebase --abort 2>/dev/null; true; }
       sleep $((2 ** i))
     done
     echo "state: saved to $(git remote get-url origin | sed 's#.*/##')"
