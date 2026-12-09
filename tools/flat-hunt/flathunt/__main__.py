@@ -119,7 +119,8 @@ def cmd_run(args, cfg):
         res = score(it, cfg, med)
         it.update(res)
         st.save({k: v for k, v in it.items() if k not in ("first_seen", "last_seen", "score", "status", "note")}, res["score"])
-        (rejected if res["rejects"] or not prefilter(it, cfg) else ranked).append(it)
+        dropped = res["rejects"] or not prefilter(it, cfg) or it.get("status") in ("ignored", "rejected")
+        (rejected if dropped else ranked).append(it)
     st.commit()
     ranked.sort(key=lambda x: -x["score"])
 
@@ -155,7 +156,8 @@ def cmd_run(args, cfg):
 def write_outreach(cfg, st, ranked=None):
     """out/outreach.md: drafted listings that still pass the filters, best first, with their messages."""
     if ranked is None:
-        ranked = [it for it in st.active() if not it.get("rejects") and prefilter(it, cfg)]
+        ranked = [it for it in st.active() if not it.get("rejects") and prefilter(it, cfg)
+                  and it.get("status") not in ("ignored", "rejected")]
     ids = {x["id"] for x in ranked}
     items = ranked + [x for x in st.by_status(report.SENT) if x["id"] not in ids]
     ddir = cfg["_out_dir"] / "drafts"

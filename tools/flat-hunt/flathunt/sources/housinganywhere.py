@@ -102,4 +102,10 @@ def search(client, cfg) -> list[dict]:
             if it["id"] not in seen:
                 seen.add(it["id"])
                 items.append(it)
-    return items
+    # one building often lists several identical units: keep the cheapest of each
+    best: dict[tuple, dict] = {}
+    for it in items:
+        key = (it["street"], it["kind"], it["size_m2"], round(it["lat"] or 0, 4))
+        if key not in best or (it["rent"] or 1e9) < (best[key]["rent"] or 1e9):
+            best[key] = it
+    return list(best.values())

@@ -32,9 +32,16 @@ def text_of(it: dict) -> str:
     return " ".join(str(it.get(k) or "") for k in ("title", "snippet", "description", "details", "wanted")).lower()
 
 
+FURNISHED_PLATFORMS = ("wunderflats", "mrlodge", "housinganywhere")
+
+
 def medians(items: list[dict]) -> dict:
+    """Typical warm rent per m2 by kind, from the normal rental market only: furnished
+    platforms charge about double and would make every ordinary flat look suspiciously cheap."""
     per: dict[str, list[float]] = {}
     for it in items:
+        if it.get("source") in FURNISHED_PLATFORMS:
+            continue
         w, _ = warm_rent(it)
         if w and it.get("size_m2") and it["size_m2"] >= 8:
             per.setdefault(it.get("kind", "unknown"), []).append(w / it["size_m2"])
