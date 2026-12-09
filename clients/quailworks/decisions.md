@@ -547,6 +547,14 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   5 new a day) so it goes the same day instead of queuing behind the main campaign. The footer names the
   real source (the auto-reply). Would change: a referral that a person writes (then answer it in the thread).
 
+- **Q58. FullEnrich: use this month's credits, stop the auto-renewal (2026-12-09, the user: "make a decision").**
+  The plan renewed with 1,000 credits. BlitzAPI (flat) finds the people, but missed the work email for
+  about a third of them in the first two weeks of December; FullEnrich found all 7 of those today for
+  $0.39. At this rate the fallback needs well under 100 credits a month, so a monthly plan is more than
+  we need: keep and use the credits already paid, cancel the renewal (the founder does it in FullEnrich's
+  billing page; it is not something the engine can do), and top up later only if BlitzAPI's miss rate
+  makes it worth it. Would change: BlitzAPI's email hit rate falling, or volume growing past the credits.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 Purchases now, in parallel with the first runs (they need a card):
