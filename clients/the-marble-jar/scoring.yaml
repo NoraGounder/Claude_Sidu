@@ -67,7 +67,9 @@ tiers:
   subsidiary_max_tier: tier_3
 
 enrichment_policy:
-  # Layer 3. FullEnrich is itself a waterfall over 20+ providers, so there is no second provider.
+  # Layer 3. Work emails: BlitzAPI first (flat plan), FullEnrich for the ones it does not find.
+  # On since 2026-12-09: Mithun did not object to the sub-processor notice (D24, D33).
+  email_first: blitzapi
   tier_1: {max_contacts: 2}
   tier_2: {max_contacts: 2}
   # Launch plan: Tier 3 is parked (0 = not searched, nothing spent) until Tier 1-2 replies show a

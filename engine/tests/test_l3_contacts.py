@@ -6,6 +6,8 @@ import shutil
 import pytest
 
 from gtm import db
+import yaml
+from conftest import engine_defaults
 from gtm.config import REPO_ROOT, load_client
 from gtm.layers import l3_contacts
 from gtm.sources.fullenrich import FullEnrichClient
@@ -91,6 +93,7 @@ class StubJev:
 def env(tmp_path, monkeypatch):
     clients = tmp_path / "clients"
     shutil.copytree(REPO_ROOT / "clients" / CLIENT, clients / CLIENT, ignore=shutil.ignore_patterns("private"))
+    engine_defaults(clients / CLIENT)          # FullEnrich-only default path (TMJ turned BlitzAPI on, D33)
     monkeypatch.setenv("GTM_CLIENTS_DIR", str(clients))
     monkeypatch.setenv("GTM_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("OPENROUTER_API_KEY", "proxy-injected")
@@ -117,7 +120,9 @@ def test_title_matching_is_whole_word(env):
 
 def _include_tier_3(client_dir):
     path = client_dir / "scoring.yaml"
-    path.write_text(path.read_text().replace("tier_3: {max_contacts: 0}", "tier_3: {max_contacts: 1}"))
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["enrichment_policy"]["tier_3"] = {"max_contacts": 1}
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
 def test_tier_3_is_parked_by_the_launch_plan(env):

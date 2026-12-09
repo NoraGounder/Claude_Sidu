@@ -9,7 +9,9 @@ import yaml
 # Opt-in safeguards The Marble Jar turned on for its launch (decisions.md D15-D17). Tests that use its
 # config as the engine's default behaviour take them out again; test_quailworks.py checks they are set.
 LAUNCH_SAFEGUARDS = {"gate.yaml": ["verify_statuses"],
-                     "sending.yaml": ["min_warmup_days", "min_warmup_reputation", "send_order", "require_backup"]}
+                     "sending.yaml": ["min_warmup_days", "min_warmup_reputation", "send_order", "require_backup",
+                                      "mailbox_health"],
+                     "scoring.yaml": ["enrichment_policy.email_first"]}     # TMJ D33
 
 
 def engine_defaults(client_dir: Path) -> None:
@@ -18,7 +20,11 @@ def engine_defaults(client_dir: Path) -> None:
         path = client_dir / name
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         for key in keys:
-            data.pop(key, None)
+            *parents, leaf = key.split(".")
+            node = data
+            for part in parents:
+                node = node.get(part) or {}
+            node.pop(leaf, None)
         path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 

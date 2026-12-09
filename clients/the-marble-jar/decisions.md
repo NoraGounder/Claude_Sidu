@@ -177,6 +177,19 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   instead). Every change is reported in the chat. Change if: sending volume falls below plan, or Sidarth
   wants to approve each mailbox change.
 
+- **D33. BlitzAPI finds work emails first (2026-12-09).** The 14-day objection period for the DPA notice
+  of 25 November ended with no objection from Mithun (Sidarth, 9 December), so `scoring.yaml
+  enrichment_policy.email_first: blitzapi` is on, as D24 planned; FullEnrich only for the misses. Every
+  address still goes through the gate and MillionVerifier. Change if: BlitzAPI's addresses bounce more
+  than FullEnrich's.
+- **D34. Warm-up recovery (2026-12-09, Sidarth: "warm them up again").** Warm-up was on everywhere; the
+  problem was placement: over 7 days about 1 in 5 warm-up emails from the three marblejarhub.com
+  (Outlook) mailboxes landed in spam (reputation 81-88%), against 0-2 of about 50 for getmarblejar.com
+  (Gmail). SPF, DKIM and DMARC pass on both domains; SURBL clean. Changed in Smartlead: marblejarhub.com
+  warm-up 20 to 12 a day, reply rate 25% to 40%; getmarblejar.com 20 a day, reply rate 25% to 40%.
+  `sync` links a mailbox back once it is at 95% again (D32). Change if: no recovery within about two
+  weeks; then ask SmartSenders about the Outlook tenant and blocklists, or replace the domain.
+
 ## Needed from Mithun (only what we cannot do for him)
 
 One message, at launch, a few minutes:
