@@ -236,6 +236,17 @@ first send.
   deliverable), 1 out-of-office, no other replies. Would change: the quailworks.dev mailboxes reaching 95% (then
   the daily cap's mailbox share no longer limits, and the pace is set by `max_emails_per_day`).
 
+- **E27. Second bounce; re-check instead of pause; quailworks.dev joins (2026-12-10).** A second UK address bounced:
+  2 of the 24 people emailed so far (both UK, both rated deliverable by MillionVerifier on 25 November, found by
+  two different finders, so most likely people who have left). The engine's `auto_pause` did not fire because it
+  divides by leads uploaded, not people emailed, and the UK campaign has only 11. Decided: no pause. Follow-ups only
+  go to inboxes that already accepted email 1, so the risk is in the 5 first emails still to go (3 UK, 2 US); those
+  were re-checked with MillionVerifier ($0.02, logged as an L4-verify run) and all 5 came back deliverable. Two
+  quailworks.dev mailboxes reached 95% (sidarth@ is at 88% and waits) and are linked to both campaigns: five
+  mailboxes now share the same volume. New leads a day stay at UK 1 and US 2; the first emails of wave 1 finish
+  early next week. Would change: a third bounce (then pause both campaigns and re-check every address before
+  another send), or a future upload, which re-checks any address older than 7 days first.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
