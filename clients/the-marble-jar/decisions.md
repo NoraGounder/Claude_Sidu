@@ -189,6 +189,14 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   warm-up 20 to 12 a day, reply rate 25% to 40%; getmarblejar.com 20 a day, reply rate 25% to 40%.
   `sync` links a mailbox back once it is at 95% again (D32). Change if: no recovery within about two
   weeks; then ask SmartSenders about the Outlook tenant and blocklists, or replace the domain.
+- **D35. marblejarhub.com: wait for the 16 December read (2026-12-11, Sidarth: "wait for the 16 Dec read").**
+  Spamhaus (including DBL), SURBL and URIBL list neither domain. Smartlead support sees marblejarhub.com warm-up in
+  spam rising three weeks running (about 6%, 9%, 17%) with no failed sends or blocks, so the problem is that domain's
+  Microsoft tenant. Reputation covers 7 days, so 16 December is the first fair read of the lower warm-up (D34).
+  The three getmarblejar.com mailboxes (about 45 a day) are enough for the 6 January restart, so marblejarhub.com
+  is not needed by then. Change if: on 16 December the domain has not turned (still under 90%, spam share not
+  falling) or SmartSenders says the tenant will not recover; then propose a costed replacement domain for
+  Sidarth's go (new spend and a Smartlead change).
 
 ## Needed from Mithun (only what we cannot do for him)
 
