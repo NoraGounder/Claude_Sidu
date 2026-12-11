@@ -247,6 +247,11 @@ first send.
   early next week. Would change: a third bounce (then pause both campaigns and re-check every address before
   another send), or a future upload, which re-checks any address older than 7 days first.
 
+- **E28. All six mailboxes sending (2026-12-11).** sidarth@quailworks.dev reached 95% and is linked to both
+  campaigns, so all six mailboxes on quailworks.work and quailworks.dev now share the sending. Pace unchanged (UK 1,
+  US 2 new leads a day; 5 first emails left in wave 1). With six warm mailboxes the 15-a-day cap in `limits.yaml`,
+  not the mailboxes, now sets the ceiling for the next wave.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
