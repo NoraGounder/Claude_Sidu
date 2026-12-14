@@ -198,6 +198,24 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   falling) or SmartSenders says the tenant will not recover; then propose a costed replacement domain for
   Sidarth's go (new spend and a Smartlead change).
 
+## Copy v2 and a bigger list (2026-12-14, Sidarth: "Go build v2")
+
+- **D36. Orders only, a lighter ask, more companies.** First batch (100 people, 25 Nov to 14 Dec): 4 replies, all
+  on email 1 (1 referral, 1 wrong person, 2 out of office), 0 meetings. Every reply came from the orders version
+  (2 of 28 people) and the operations persona; the invoices version gave 0 of 74, and emails 2-4 gave 0 of 88.
+  A 1% useful-reply rate is normal for cold email, so the main limit was list size (102 companies), then the
+  ask. Changes in `templates/sequence.yaml`:
+  - one process, orders ("from an incoming order (email or PDF) to entry in your system"); invoices dropped;
+  - email 1 ends with an easy question (is this a problem worth solving, or under control?), not a call request;
+  - email 2 describes the order flow and asks for the call; email 3 asks who owns order entry (referral);
+    email 4 is the polite close. Same claims as v1: no integrations, timelines, prices or free work.
+  - Unsent drafts were redrafted with v2 (125, all passed `approve`); the 102 sent drafts are kept as sent.
+  List: Tier 3 joins the send plan (`sending.yaml send_tiers`), and `hiring.yaml company_searches` adds
+  wholesale and manufacturing companies in NL from BlitzAPI (flat plan) next to the monthly hiring search.
+  January target: about 220 people emailed, at least 2% useful replies, at least 2 meetings.
+  Change if: the first 100 people on v2 give no useful reply (then change the offer, not the wording), or
+  finance or owners reply better than operations.
+
 ## Needed from Mithun (only what we cannot do for him)
 
 One message, at launch, a few minutes:

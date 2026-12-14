@@ -30,47 +30,54 @@ signoffs:
   nl: ["Groet,", "Groeten,", "Hartelijke groet,"]
   en: ["Best,", "Kind regards,"]
 
-process:                      # chosen per contact by Jev 1.14 (persona and industry)
-  invoices:
-    nl: "van binnenkomende factuur tot goedkeuring en boeking"
-    en: "from incoming invoice to approval and booking"
+# Copy v2 (2026-12-14, decisions.md D36). v1 results, 100 people: all 4 replies came on email 1, emails 2-4 got
+# none from 88, and every reply came from the orders version (2 of 28) against 0 of 74 for invoices. So v2 is
+# orders only (one process: no Jev question), a lighter ask in email 1 (is this a problem, yes or no) instead of
+# a 30-minute call, and three short follow-ups. Same claims as v1: no integrations, timelines, prices or free work.
+process:
   orders:
+    description: "Incoming orders (email or PDF) retyped into the company's system"
     nl: "van binnenkomende order (mail of pdf) tot verwerking in jullie systeem"
-    en: "from incoming order (email or PDF) to entry in your system"
+    en: "from an incoming order (email or PDF) to entry in your system"
+
+# The ask in email 1: a question that is easy to answer, not a meeting request (v1 asked for a 30-minute call).
+cta:
+  nl: "Is dat bij {company} een probleem dat het oplossen waard is, of is het onder controle?"
+  en: "Is that a problem worth solving at {company}, or is it under control?"
 
 hooks:
   admin_job_ad:
     subject:
       nl: "vacature {job_title}"
       en: "your {job_title} vacancy"
-    nl: "Ik zag dat {company} een {job_title} zoekt. Hoeveel van dat werk is gegevens overtypen van de ene plek naar de andere?"
-    en: "I saw the {job_title} vacancy at {company}. How much of that work is typing data from one place into another?"
+    nl: "Ik zag dat {company} een {job_title} zoekt. Hoeveel van dat werk is orders overtypen uit mails en pdf's?"
+    en: "I saw the {job_title} vacancy at {company}. How much of that job is retyping orders from emails and PDFs?"
   admin_hiring:
     needs: admin_hiring
     description: "Open with the fact that they are hiring for admin work (title not quotable)"
     subject:
-      nl: "administratief werk bij {company}"
-      en: "admin work at {company}"
-    nl: "Ik zag dat {company} administratieve vacatures heeft openstaan. Hoeveel van dat werk is gegevens overtypen van de ene plek naar de andere?"
-    en: "I saw that {company} is hiring for admin work. How much of that work is typing data from one place into another?"
+      nl: "orderinvoer bij {company}"
+      en: "order entry at {company}"
+    nl: "Ik zag dat {company} administratieve vacatures heeft openstaan. Hoeveel van dat werk is orders overtypen uit mails en pdf's?"
+    en: "I saw that {company} is hiring for admin work. How much of that work is retyping orders from emails and PDFs?"
   growth:
     subject:
       nl: "{open_roles} vacatures bij {company}"
       en: "{open_roles} open roles at {company}"
-    nl: "Ik zag dat {company} {open_roles} vacatures open heeft staan. Groeit de administratie makkelijk mee, of gaat daar nog veel met de hand?"
-    en: "I saw that {company} has {open_roles} open roles. Does the admin side keep up easily, or is a lot of it still done by hand?"
+    nl: "Ik zag dat {company} {open_roles} vacatures open heeft staan. Groeit de orderinvoer makkelijk mee, of gaat daar nog veel met de hand?"
+    en: "I saw that {company} has {open_roles} open roles. Does order entry keep up easily, or is a lot of it still done by hand?"
   erp_mention:
     subject:
       nl: "{erp} bij {company}"
       en: "{erp} at {company}"
-    nl: "Ik zag dat {company} met {erp} werkt. Komen orders of facturen daar nog met de hand in?"
-    en: "I saw that {company} works with {erp}. Do orders or invoices still get entered into it by hand?"
+    nl: "Ik zag dat {company} met {erp} werkt. Worden binnenkomende orders daar nog met de hand ingetypt?"
+    en: "I saw that {company} works with {erp}. Do incoming orders still get typed into it by hand?"
   generic:
     subject:
-      nl: "orders en facturen bij {company}"
-      en: "orders and invoices at {company}"
-    nl: "Hoe komen orders en facturen bij {company} nu in jullie systeem: met de hand overgetypt, of al automatisch?"
-    en: "How do incoming orders and invoices get into the systems at {company} today: typed in by hand, or already automated?"
+      nl: "orders bij {company}"
+      en: "orders at {company}"
+    nl: "Hoe komen binnenkomende orders bij {company} nu in jullie systeem: met de hand overgetypt, of al automatisch?"
+    en: "How do incoming orders get into the system at {company} today: retyped by hand, or already automated?"
 
 steps:
   - day: 0
@@ -79,9 +86,9 @@ steps:
 
       {hook}
 
-      Wij zijn The Marble Jar, een design-first studio in Breda. We ontwerpen en bouwen automatisering voor precies dit soort werk: {process}.
+      Wij zijn The Marble Jar in Breda. We ontwerpen en bouwen automatisering voor precies dat werk: {process}.
 
-      Is een gesprek van 30 minuten de moeite waard om te kijken of een van jullie processen in aanmerking komt?
+      {cta}
 
       {signoff}
       {sender_full_name}
@@ -93,9 +100,9 @@ steps:
 
       {hook}
 
-      We are The Marble Jar, a design-first studio in Breda. We design and build automation for exactly this kind of work: {process}.
+      We are The Marble Jar in Breda. We design and build automation for exactly that work: {process}.
 
-      Would a 30-minute call be worth it, to see whether one of your processes is a good fit?
+      {cta}
 
       {signoff}
       {sender_full_name}
@@ -106,54 +113,42 @@ steps:
     nl: |
       {greeting} {first_name},
 
-      Nog een aanvulling: we tekenen eerst samen met de mensen die het werk doen hoe het proces moet lopen, en bouwen pas daarna. Daardoor wordt het ook echt gebruikt.
+      Om het concreet te maken: een order komt binnen per mail, wordt uitgelezen en gecontroleerd, en staat klaar in jullie systeem zonder dat iemand hem overtypt. Jullie team kijkt alleen nog naar de orders die een beslissing vragen.
 
-      Op themarblejar.io staat een voorbeeld: een factuur die automatisch wordt uitgelezen, gecontroleerd, goedgekeurd en klaargezet voor betaling.
-
-      Zou zoiets voor {company} nuttig zijn?
+      Is een gesprek van 30 minuten de moeite waard om te kijken of dat bij {company} past?
 
       {signoff}
       {sender_full_name}
-      {sender_title}, Breda
 
       Liever geen mails meer? Antwoord dan 'stop'.
     en: |
       {greeting} {first_name},
 
-      One more thing: we first map how the process should run, together with the people who do the work, and only then build it. That is why it actually gets used.
+      To make it concrete: an order arrives by email, gets read and checked, and is ready in your system without anyone retyping it. Your team only looks at the orders that need a decision.
 
-      There is an example on themarblejar.io: an invoice that is read, checked, approved and queued for payment automatically.
-
-      Would something like that be useful for {company}?
+      Would a 30-minute call be worth it, to see whether that fits {company}?
 
       {signoff}
       {sender_full_name}
-      {sender_title}, Breda
 
       Not relevant? Reply 'stop' and I won't email again.
   - day: 7
     nl: |
       {greeting} {first_name},
 
-      Een vraag die vaak de doorslag geeft: als jullie team morgen geen orders en facturen meer hoeft over te typen, waar gaan die uren dan naartoe? Dat soort werk halen wij van het bureau.
-
-      Is dit iets voor jou, of is er iemand anders bij {company} die hierover gaat?
+      Wie gaat er bij {company} over de orderinvoer? Als jij dat niet bent, ben ik blij met een naam.
 
       {signoff}
       {sender_full_name}
-      {sender_title}, Breda
 
       Liever geen mails meer? Antwoord dan 'stop'.
     en: |
       {greeting} {first_name},
 
-      A question that often decides it: if your team no longer had to retype orders and invoices, where would those hours go? That is the kind of work we take off people's desks.
-
-      Is this something for you, or is someone else at {company} the right person?
+      Who looks after order entry at {company}? If that's not you, I'd be grateful for a name.
 
       {signoff}
       {sender_full_name}
-      {sender_title}, Breda
 
       Not relevant? Reply 'stop' and I won't email again.
   - day: 14
@@ -164,7 +159,6 @@ steps:
 
       {signoff}
       {sender_full_name}
-      {sender_title}, Breda
 
       Liever geen mails meer? Antwoord dan 'stop'.
     en: |
@@ -174,6 +168,5 @@ steps:
 
       {signoff}
       {sender_full_name}
-      {sender_title}, Breda
 
       Not relevant? Reply 'stop' and I won't email again.

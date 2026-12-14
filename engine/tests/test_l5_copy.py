@@ -113,8 +113,19 @@ def test_default_language_is_english_even_for_dutch_companies(env):
     assert "Verlengde Poolseweg 16, 4818 CL Breda" in body          # postal address in the footer
 
 
+def _two_processes(client_dir):
+    """The engine still lets Jev 1.14 choose between processes; TMJ copy v2 has one (D36), so add one back."""
+    import yaml
+    path = client_dir / "templates" / "sequence.yaml"
+    data = yaml.safe_load(path.read_text())
+    data["process"]["invoices"] = {"description": "Incoming invoices", "nl": "van factuur tot boeking",
+                                   "en": "from invoice to booking"}
+    path.write_text(yaml.safe_dump(data, allow_unicode=True))
+
+
 def test_draft_uses_only_facts_and_preview_without_sender(env):
     _dutch_default(env)
+    _two_processes(env)
     cfg = load_client(CLIENT)
     conn = db.connect()
     _setup(conn, evidence=[("erp_mention", "Exact", "https://voorbeeld.example/vacatures/x", "…Exact Online…")])
@@ -129,7 +140,7 @@ def test_draft_uses_only_facts_and_preview_without_sender(env):
     assert facts["job_title"]["source"] == "https://voorbeeld.example/vacatures"
     assert facts["erp"]["value"] == "Exact"
     body = steps[0]["body"]
-    assert "Ik zag dat Voorbeeld Groothandel een administratief medewerker crediteuren zoekt. Hoeveel van dat werk is gegevens overtypen van de ene plek naar de andere?" in body
+    assert "Ik zag dat Voorbeeld Groothandel een administratief medewerker crediteuren zoekt. Hoeveel van dat werk is orders overtypen uit mails en pdf's?" in body
     assert body.splitlines()[0].endswith("Anna,")
     assert "Je zakelijke contactgegevens vond ik via LinkedIn en FullEnrich" in body     # GDPR line
     assert "http" not in body and "themarblejar.io" not in body                         # no links in email 1
@@ -169,7 +180,7 @@ def test_fact_check_flag_and_review_round_trip(env, tmp_path):
 
     # Reviewer approves with an edit to email 2, then tries removing the GDPR line in a second file
     rows[0]["decision"] = "approve"
-    rows[0]["email_2"] = rows[0]["email_2"].replace("nuttig", "handig")
+    rows[0]["email_2"] = rows[0]["email_2"].replace("concreet", "duidelijk")
     with open(tmp_path / "back.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=rows[0].keys())
         w.writeheader()
@@ -177,7 +188,7 @@ def test_fact_check_flag_and_review_round_trip(env, tmp_path):
     c = l5_copy.import_review(cfg, conn, str(tmp_path / "back.csv"))
     assert c["approved"] == 1 and not c["errors"]
     d = conn.execute("SELECT * FROM drafts").fetchone()
-    assert d["status"] == "approved" and d["edited"] == 1 and "handig" in json.loads(d["steps_json"])[1]["body"]
+    assert d["status"] == "approved" and d["edited"] == 1 and "duidelijk" in json.loads(d["steps_json"])[1]["body"]
 
     rows[0]["email_1"] = rows[0]["email_1"].split("Je zakelijke")[0]
     conn.execute("UPDATE drafts SET status='draft'")

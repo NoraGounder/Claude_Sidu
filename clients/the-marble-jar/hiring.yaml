@@ -40,3 +40,14 @@ searches:
 # `discover-hiring --postings`: live postings stored as evidence on accounts we already have. Without an
 # industry filter, so parked Tier 3 accounts whose LinkedIn label differs are matched too (2026-11-19).
 postings: {max_postings: 1000, any_industry: true}
+
+# Layer 1 by firmographics (`discover-companies`, BlitzAPI flat plan), added 2026-12-14 (decisions.md D36):
+# the hiring search alone yields only about 50-60 new companies a month in NL/BE. Order-heavy sectors only, because
+# copy v2 is about order entry. Without a vacancy these land in Tier 3 and get the neutral "orders" opening.
+company_searches:
+  - {name: companies_wholesale_nl, segment: wholesale_nl, max_items: 300, hq_countries: [NL],
+     industries: [Wholesale, Wholesale Import and Export, Wholesale Building Materials, Wholesale Food and Beverage,
+                  "Wholesale Hardware, Plumbing, Heating Equipment", Wholesale Machinery, Wholesale Computer Equipment]}
+  - {name: companies_manufacturing_nl, segment: manufacturing_nl, max_items: 300, hq_countries: [NL],
+     industries: [Food and Beverage Manufacturing, Machinery Manufacturing, Industrial Machinery Manufacturing,
+                  Fabricated Metal Products, Plastics Manufacturing, Packaging and Containers Manufacturing]}
