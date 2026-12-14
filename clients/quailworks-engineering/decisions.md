@@ -252,6 +252,19 @@ first send.
   US 2 new leads a day; 5 first emails left in wave 1). With six warm mailboxes the 15-a-day cap in `limits.yaml`,
   not the mailboxes, now sets the ceiling for the next wave.
 
+- **E29. Auto-pause fixed and applied: both campaigns paused (2026-12-14, Sidarth: "Fix auto pause").** The
+  bounce check divided bounces by leads uploaded and judged each campaign alone, so a small campaign (UK, 11 leads)
+  could never reach its 20-lead minimum, and big ones read too low early on. Now (`sending.yaml auto_pause`,
+  opt-in keys `count: emailed` and `scope: client`) it divides by the people Smartlead has actually emailed and
+  pools all QWE campaigns, which send from the same six mailboxes, and pauses them together. `start` records the
+  counts at each (re)start, so a restart is judged only on what is sent after it and is not paused again by the
+  same old bounces. Thresholds unchanged (3%, at least 20 people). Applied at once: 2 bounces among 25 people
+  emailed (8%) paused QWE | UK and QWE | US at 12:49 UTC. Restarting needs Sidarth's OK (`start --i-confirm`).
+  Recommended: restart both. Both bounces were people who had left (addresses rated deliverable 15 days
+  earlier); the 4 first emails still to go were re-checked on 10 December; follow-ups go only to inboxes that
+  accepted email 1. Would change: a bounce after the restart that takes the new count over 3% once 20 more
+  people are emailed (pause again, re-check every address).
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page

@@ -416,3 +416,92 @@ def test_a_new_campaign_that_briefly_reads_as_not_found_is_retried(monkeypatch):
     with pytest.raises(SmartleadError, match="404"):
         SmartleadClient(api_key="test-key", session=gone, retries=3).set_schedule(901, {})
     assert gone.calls == 4
+
+
+class CountingSmartlead:
+    """Smartlead's per-campaign counts and status changes, for auto_pause."""
+
+    def __init__(self, emailed):
+        self.emailed, self.status = emailed, {}
+
+    def campaign_analytics(self, campaign_id):
+        return {"unique_sent_count": str(self.emailed[campaign_id])}
+
+    def set_status(self, campaign_id, status):
+        self.status[campaign_id] = status
+
+
+def _two_campaigns_with_bounces(conn, bounced_uk=2, pushed_us=1):
+    for region, sl_id in (("uk", 101), ("us", 102)):
+        conn.execute("INSERT INTO campaigns(client, region, smartlead_id, name, timezone, status, created_at)"
+                     " VALUES (?,?,?,?,?,?,?)", (CLIENT, region, sl_id, f"T | {region.upper()}", "UTC", "ACTIVE", "t"))
+    ids = {r["region"]: r["id"] for r in conn.execute("SELECT id, region FROM campaigns")}
+    for i in range(bounced_uk + pushed_us):
+        acc = _approved(conn, f"Co {i}", "GB", f"P{i}", f"p{i}@co{i}.example")
+        contact = conn.execute("SELECT id FROM contacts WHERE account_id=?", (acc,)).fetchone()[0]
+        draft = conn.execute("SELECT id FROM drafts WHERE contact_id=?", (contact,)).fetchone()[0]
+        region, status = ("uk", "bounced") if i < bounced_uk else ("us", "pushed")
+        conn.execute("INSERT INTO outbound(contact_id, client, account_id, draft_id, campaign_id, status, pushed_at)"
+                     " VALUES (?,?,?,?,?,?,?)", (contact, CLIENT, acc, draft, ids[region], status, "t"))
+    conn.commit()
+    return ids
+
+
+def _judged(conn):
+    return [(c, 0) for c in conn.execute("SELECT * FROM campaigns ORDER BY id").fetchall()]
+
+
+def test_auto_pause_counts_people_emailed_across_the_clients_campaigns(env):
+    conn = db.connect()
+    _two_campaigns_with_bounces(conn)                      # 2 bounces, both in the small UK campaign
+    sl = CountingSmartlead({101: 8, 102: 16})               # 24 people emailed in all
+
+    totals = {"paused": []}                                 # default rule: leads uploaded, one campaign at a time
+    l6_send.auto_pause(conn, sl, {"max_bounce_rate": 0.03, "min_sent": 20}, _judged(conn), totals)
+    assert totals["paused"] == [] and sl.status == {}       # the blind spot: 2 uploaded leads never reach 20
+
+    rule = {"max_bounce_rate": 0.03, "min_sent": 20, "count": "emailed", "scope": "client"}
+    l6_send.auto_pause(conn, sl, rule, _judged(conn), totals)
+    assert sl.status == {101: "PAUSED", 102: "PAUSED"}      # 2/24 emailed, shared mailboxes: both stop
+    assert "bounce rate 2/24 emailed" in totals["paused"][0]
+    assert {r[0] for r in conn.execute("SELECT status FROM campaigns")} == {"PAUSED"}
+
+
+def test_auto_pause_waits_for_enough_people_and_skips_when_counts_are_missing(env):
+    conn = db.connect()
+    _two_campaigns_with_bounces(conn)
+    rule = {"max_bounce_rate": 0.03, "min_sent": 20, "count": "emailed", "scope": "client"}
+    totals = {"paused": []}
+    l6_send.auto_pause(conn, CountingSmartlead({101: 8, 102: 10}), rule, _judged(conn), totals)
+    assert totals["paused"] == []                           # 18 people emailed: too few to judge
+
+    class Down(CountingSmartlead):
+        def campaign_analytics(self, campaign_id):
+            raise SmartleadError("Smartlead GET /analytics -> 500")
+    sl = Down({})
+    l6_send.auto_pause(conn, sl, rule, _judged(conn), totals)
+    assert sl.status == {} and len(totals["warnings"]) == 2   # no numbers, no pause, said so
+
+
+def test_a_restarted_campaign_is_judged_on_what_is_sent_after_the_restart(env):
+    cfg = load_client(CLIENT)
+    conn = db.connect()
+    _two_campaigns_with_bounces(conn)
+    rule = {"max_bounce_rate": 0.03, "min_sent": 20, "count": "emailed", "scope": "client"}
+    sl = CountingSmartlead({101: 8, 102: 16})
+    l6_send.auto_pause(conn, sl, rule, _judged(conn), {"paused": []})
+    l6_send.start(cfg, conn, "uk", sl=sl)                   # the person restarts both after looking
+    l6_send.start(cfg, conn, "us", sl=sl)
+    assert conn.execute("SELECT pause_base_sent, pause_base_bounced FROM campaigns WHERE region='uk'").fetchone()[:] \
+        == (8, 2)
+
+    sl.emailed = {101: 18, 102: 30}                          # 24 more people, no new bounce: keeps sending
+    totals = {"paused": []}
+    l6_send.auto_pause(conn, sl, rule, _judged(conn), totals)
+    assert totals["paused"] == []
+
+    us = conn.execute("SELECT id FROM campaigns WHERE region='us'").fetchone()[0]
+    conn.execute("UPDATE outbound SET status='bounced' WHERE campaign_id=?", (us,))   # one new bounce: 1/24
+    conn.commit()
+    l6_send.auto_pause(conn, sl, rule, _judged(conn), totals)
+    assert "bounce rate 1/24 emailed" in totals["paused"][0]

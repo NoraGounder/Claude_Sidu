@@ -341,8 +341,14 @@ def start(cfg: ClientConfig, conn, region: str, sl: SmartleadClient | None = Non
     row = conn.execute("SELECT * FROM campaigns WHERE client=? AND region=?", (cfg.slug, region)).fetchone()
     if not row:
         raise RuntimeError(f"No campaign for region '{region}'. Run push first.")
-    (sl or SmartleadClient()).set_status(row["smartlead_id"], "ACTIVE")
-    conn.execute("UPDATE campaigns SET status='ACTIVE' WHERE id=?", (row["id"],))
+    sl = sl or SmartleadClient()
+    sl.set_status(row["smartlead_id"], "ACTIVE")
+    # The person who starts (or restarts) a campaign has seen its bounces so far: auto_pause with
+    # `count: emailed` judges only what is sent from here on, so a restart is not paused again at once.
+    bounced = conn.execute("SELECT COUNT(*) FROM outbound WHERE campaign_id=? AND status='bounced'",
+                           (row["id"],)).fetchone()[0]
+    conn.execute("UPDATE campaigns SET status='ACTIVE', pause_base_sent=?, pause_base_bounced=? WHERE id=?",
+                 (emailed_count(sl, row["smartlead_id"]) or 0, bounced, row["id"]))
     conn.commit()
     return row["name"]
 
@@ -380,6 +386,7 @@ def sync(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, jev: JevCli
     sender, _ = load_sender(cfg)
     totals = {"replies": 0, "needs_human": 0, "bounced": 0, "unsubscribed": 0, "categories": {}, "paused": []}
     rule = load_sending(cfg).get("auto_pause") or {}
+    judged = []                                   # (campaign, complaints this sync) for auto_pause
     for camp in conn.execute("SELECT * FROM campaigns WHERE client=?", (cfg.slug,)).fetchall():
         complaints = 0
         by_email = {r["email"].lower(): dict(r) for r in conn.execute(
@@ -436,23 +443,69 @@ def sync(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, jev: JevCli
             totals["categories"][category] = totals["categories"].get(category, 0) + 1
             complaints += category == "complaint"
         conn.commit()
-        # Optional (sending.yaml auto_pause): stop an active campaign on a complaint or too many bounces.
-        # Pausing only stops sending; starting again still needs `start --i-confirm` (The Marble Jar D18).
-        if rule and camp["status"] == "ACTIVE":
-            sent = conn.execute("SELECT COUNT(*) FROM outbound WHERE campaign_id=?", (camp["id"],)).fetchone()[0]
-            bounced = conn.execute("SELECT COUNT(*) FROM outbound WHERE campaign_id=? AND status='bounced'",
-                                   (camp["id"],)).fetchone()[0]
-            why = None
-            if rule.get("on_complaint", True) and complaints:
-                why = f"{complaints} complaint(s)"
-            elif sent >= rule.get("min_sent", 20) and bounced / sent > rule.get("max_bounce_rate", 0.03):
-                why = f"bounce rate {bounced}/{sent}"
-            if why:
-                sl.set_status(camp["smartlead_id"], "PAUSED")
-                conn.execute("UPDATE campaigns SET status='PAUSED' WHERE id=?", (camp["id"],))
-                conn.commit()
-                totals["paused"].append(f"{camp['name']}: {why}")
+        judged.append((camp, complaints))
+    if rule:
+        auto_pause(conn, sl, rule, judged, totals)
     return totals
+
+
+def emailed_count(sl: SmartleadClient, smartlead_id) -> int | None:
+    """People Smartlead has sent at least one email to in a campaign (bounces included), or None."""
+    try:
+        return int((sl.campaign_analytics(smartlead_id) or {}).get("unique_sent_count"))
+    except (SmartleadError, TypeError, ValueError):
+        return None
+
+
+def auto_pause(conn, sl: SmartleadClient, rule: dict, judged: list[tuple], totals: dict) -> None:
+    """sending.yaml auto_pause: stop active campaigns on a complaint or too many bounces. Pausing only stops
+    sending; starting again still needs `start --i-confirm` (The Marble Jar D18).
+
+    Default: each campaign on its own, bounces divided by the leads uploaded to it. Opt-in keys:
+    `count: emailed` divides by the people Smartlead has actually emailed, counted from the last `start`
+    (a restart is judged on what is sent after it), and `scope: client` judges all of the client's campaigns
+    together and pauses them together, because they send from the same mailboxes (Quailworks Engineering E29).
+    """
+    by_emailed, by_client = rule.get("count") == "emailed", rule.get("scope") == "client"
+    rows = []                                          # (camp, complaints, sent, bounced) or sent None
+    for camp, complaints in judged:
+        if by_client and camp["region"] == REHEARSAL_REGION:
+            continue                                   # seed inboxes, not prospects
+        if not (by_client or camp["status"] == "ACTIVE"):
+            continue
+        bounced = conn.execute("SELECT COUNT(*) FROM outbound WHERE campaign_id=? AND status='bounced'",
+                               (camp["id"],)).fetchone()[0]
+        if by_emailed:
+            sent = emailed_count(sl, camp["smartlead_id"])
+            if sent is None:
+                totals.setdefault("warnings", []).append(
+                    f"{camp['name']}: Smartlead's sent count is unavailable, bounce check skipped this sync")
+            else:
+                sent = max(0, sent - (camp["pause_base_sent"] or 0))
+                bounced = max(0, bounced - (camp["pause_base_bounced"] or 0))
+        else:
+            sent = conn.execute("SELECT COUNT(*) FROM outbound WHERE campaign_id=?", (camp["id"],)).fetchone()[0]
+        rows.append((camp, complaints, sent, bounced))
+
+    def reason(complaints: int, sent: int | None, bounced: int) -> str | None:
+        if rule.get("on_complaint", True) and complaints:
+            return f"{complaints} complaint(s)"
+        if sent and sent >= rule.get("min_sent", 20) and bounced / sent > rule.get("max_bounce_rate", 0.03):
+            return f"bounce rate {bounced}/{sent}" + (" emailed" if by_emailed else "")
+        return None
+
+    if by_client:
+        counted = [r for r in rows if r[2] is not None]
+        why = reason(sum(r[1] for r in rows), sum(r[2] for r in counted), sum(r[3] for r in counted))
+        to_pause = [(r[0], f"{why}, all campaigns of this client (shared mailboxes)") for r in rows
+                    if why and r[0]["status"] == "ACTIVE"]
+    else:
+        to_pause = [(r[0], why) for r in rows if (why := reason(r[1], r[2], r[3]))]
+    for camp, why in to_pause:
+        sl.set_status(camp["smartlead_id"], "PAUSED")
+        conn.execute("UPDATE campaigns SET status='PAUSED' WHERE id=?", (camp["id"],))
+        conn.commit()
+        totals["paused"].append(f"{camp['name']}: {why}")
 
 
 # ---------- rehearsal (audit C5) ----------

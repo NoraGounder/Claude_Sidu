@@ -49,8 +49,10 @@ min_warmup_days: 14
 min_warmup_reputation: 95
 spread_daily_cap: true
 
-# `sync` pauses an active campaign on any spam complaint, or when more than 3% of uploaded leads bounced.
-auto_pause: {on_complaint: true, max_bounce_rate: 0.03, min_sent: 20}
+# `sync` pauses on any spam complaint, or when more than 3% of the people actually emailed bounced, once at
+# least 20 have been emailed (decisions.md E29). All QWE campaigns send from the same six mailboxes, so they are
+# counted and paused together. A restart (`start --i-confirm`) is judged on what is sent after it.
+auto_pause: {on_complaint: true, max_bounce_rate: 0.03, min_sent: 20, count: emailed, scope: client}
 
 # `push --live` and `start` run only when the current database is backed up to the off-site vault.
 require_backup: true

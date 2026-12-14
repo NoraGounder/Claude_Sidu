@@ -254,6 +254,8 @@ MIGRATIONS = [
     ("contacts", "gate_checked_at", "TEXT"),
     ("jev_decisions", "lookalike", "REAL"),
     ("jev_decisions", "checks_json", "TEXT"),
+    ("campaigns", "pause_base_sent", "INTEGER"),      # auto_pause `count: emailed`: counts at the last start
+    ("campaigns", "pause_base_bounced", "INTEGER"),
 ]
 
 
