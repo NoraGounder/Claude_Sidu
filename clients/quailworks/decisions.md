@@ -555,6 +555,13 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   billing page; it is not something the engine can do), and top up later only if BlitzAPI's miss rate
   makes it worth it. Would change: BlitzAPI's email hit rate falling, or volume growing past the credits.
 
+- **Q59. Auto-pause counts people actually emailed, across all QW campaigns (2026-12-14).** The old rule divided
+  bounces by leads uploaded (182), so with 88 people emailed it would have let the real rate reach about 6%
+  before pausing; the 6-lead UK campaign could never be judged at all. Now: bounces over people emailed,
+  pooled over QW | US, UK and REFERRALS (same mailboxes), all paused together above 3% from 20 people on.
+  Checked before switching on: 1 bounce in 88 emailed (1.1%), so nothing pauses. Would change: a pause
+  that a human review finds wrong (then raise min_sent, never the 3% line without the user's word).
+
 ## Needed from the user (only what we cannot do ourselves)
 
 Purchases now, in parallel with the first runs (they need a card):

@@ -165,7 +165,9 @@ them, The Marble Jar's original behaviour applies (`engine/tests/test_quailworks
 - `sending.yaml`: `mailbox_domains` (the client's own sending domains; one domain, one client),
   `send_order: best_first` (upload the strongest companies first),
   `min_warmup_days` / `min_warmup_reputation` (mailboxes join a campaign only when warm; every upload
-  links newly ready ones), `spread_daily_cap` (the per-mailbox cap is kept by the campaign total),
+  links newly ready ones), `spread_daily_cap` (the per-mailbox cap is kept by the campaign total), `auto_pause` `count: emailed` /
+  `scope: client` (bounce rate over the people actually emailed, all the client's campaigns together, judged from the
+  last `start`),
   `avoid_overlap_with` / `overlap_days` (hold companies another of the sender's own offers emailed
   recently; company domains and names only, for offers run by one company under one founder's name;
   `push` also reads the other offers' campaigns in the shared Smartlead account by their `campaign_prefix`)

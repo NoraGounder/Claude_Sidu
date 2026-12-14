@@ -95,6 +95,10 @@ class SmartleadClient:
         data = self._req("GET", f"/campaigns/{campaign_id}/email-accounts")
         return data if isinstance(data, list) else data.get("data") or []
 
+    def campaign_analytics(self, campaign_id: int) -> dict:
+        """Counts for one campaign (sent_count, unique_sent_count, reply_count, bounce_count, ...)."""
+        return self._req("GET", f"/campaigns/{campaign_id}/analytics")
+
     def campaigns(self) -> list[dict]:
         """Every campaign in the account: [{id, name, status, created_at, ...}]."""
         data = self._req("GET", "/campaigns")
