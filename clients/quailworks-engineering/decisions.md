@@ -265,6 +265,10 @@ first send.
   accepted email 1. Would change: a bounce after the restart that takes the new count over 3% once 20 more
   people are emailed (pause again, re-check every address).
 
+- **E30. Restarted (2026-12-14, 12:52 UTC, Sidarth: "Restart QWE campaigns").** Both campaigns are ACTIVE again.
+  The restart recorded the counts so far (UK 9 emailed, 2 bounced; US 16 emailed, 0 bounced); the bounce check now
+  judges only what is sent from here, pooled across both campaigns, once 20 more people are emailed.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
