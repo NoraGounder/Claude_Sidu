@@ -200,9 +200,9 @@ def test_quailworks_draft_from_facts_then_approval(env):
     steps, facts = json.loads(d["steps_json"]), json.loads(d["facts_json"])
     assert (d["hook"], d["process"], d["language"]) == ("sales_job_ad", "outbound", "en")
     assert facts["job_title"]["value"] == "sales development representative" and facts["stack"]["value"] == "HubSpot"
-    assert d["subject"] == "your sales development representative opening"
+    assert d["subject"] == "buyers for your new sales development representative"
     body = steps[0]["body"]
-    assert "I saw the sales development representative opening at Acme Robotics." in body   # "Inc." dropped
+    assert "Acme Robotics is hiring: whoever takes the sales development representative role" in body   # "Inc." dropped
     assert body.splitlines()[0].endswith("Jordan,")
     assert "Quailworks sp. z o.o., ul. Mikołaja Reja 34, 26-225 Gowarczów, Poland." in body
     assert "http" not in body and not any("{" in s["body"] for s in steps)    # no link, no unfilled placeholder
@@ -551,13 +551,14 @@ def test_email_one_is_short_and_asks_one_thing(env):
                             contact, account, sender, notice)
     _, plain = l5_copy.render(seq, "en", "generic", "outbound", {}, contact, account, sender, notice)
     first = job[0]["body"]
-    assert "I saw the account executive opening at Acme Robotics." in first
-    assert "It could be that person's first list." in first and "It could be that person's first list." not in plain[0]["body"]
+    assert "Acme Robotics is hiring: whoever takes the account executive role will need pipeline on day one." in first
+    assert "pipeline on day one" in first and "pipeline on day one" not in plain[0]["body"]
     for body in (first, plain[0]["body"]):
-        assert body.count("?") <= 2 and "{" not in body and "No call needed." in body
-        assert len(body.replace(notice, "").split()) <= 125          # short enough to read on a phone
-        assert "12 qualified meetings" in body                         # the promise is in email 1 (Q42)
-    assert "12 qualified meetings" not in job[1]["body"] and len(job[1]["body"].split()) <= 90
+        assert body.count("?") <= 2 and "{" not in body and "10 companies" in body
+        assert len(body.replace(notice, "").split()) <= 80           # Q60: one idea, readable at a glance
+        assert "12 qualified meetings" not in body and "turbopumps" not in body   # promise in email 2, story in 3
+    assert "12 qualified meetings" in job[1]["body"] and len(job[1]["body"].split()) <= 90
+    assert "turbopumps" in job[2]["body"]
     assert not [p for p in seq["banned_phrases"] for s in job if p in s["body"].lower()]
 
 
@@ -796,9 +797,9 @@ def test_email_one_names_three_hiring_companies_in_the_market(env):
     _, steps = l5_copy.render(seq, "en", "sales_job_ad", "outbound", facts, {"id": 1, "first_name": "Dana"},
                               {"name": "Halden Robotics"}, {"first_name": "Sam"}, "Notice.")
     body = steps[0]["body"]
-    assert f"Before that person starts: {markets.join_names(m['names'])} are hiring automation and controls engineers this month." in body
-    assert "Want the other seven, with the job posting behind each?" in body and "12 qualified meetings" in body
-    assert len(body.replace("Notice.", "").split()) <= 115 and "12 qualified meetings" not in steps[1]["body"]
+    assert f"Three companies in your market are hiring automation and controls engineers this month: {markets.join_names(m['names'])}." in body
+    assert "I have seven more like these, each with the job posting behind it. Want the list?" in body
+    assert len(body.replace("Notice.", "").split()) <= 90 and "12 qualified meetings" in steps[1]["body"]
     _, plain = l5_copy.render(seq, "en", "generic", "outbound", {}, {"id": 1, "first_name": "Dana"},
                               {"name": "Halden Robotics"}, {"first_name": "Sam"}, "Notice.")
     assert "Shall I send you 10 companies" in plain[0]["body"] and "  " not in plain[0]["body"].split("\n")[2]

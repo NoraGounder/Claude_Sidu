@@ -562,6 +562,16 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   Checked before switching on: 1 bounce in 88 emailed (1.1%), so nothing pauses. Would change: a pause
   that a human review finds wrong (then raise min_sent, never the 3% line without the user's word).
 
+- **Q60. Email 1 rewritten: help the hire, lead with the buyers, one ask (2026-12-15, the user: "Switch to new email").**
+  After 102 people and two weeks, no human reply. Deliverability was clean (1% bounces, no complaints), so
+  the copy was the suspect: 150 of 197 first emails opened "I saw the <role> opening" (every recruiter's
+  line), "before that person starts" pitched us against the hire they had already decided on, and email 1
+  carried three pitches in 140 words. Now: about 62 words, "whoever takes the role will need pipeline on day
+  one", three named companies in their market that are hiring and why that matters, then "Want the list?".
+  The 12-meeting promise moved to email 2, the founder's background to email 3. Applied to the 95 people
+  not yet emailed; people mid-sequence keep their thread. No A/B: about 50 a side cannot be read.
+  Would change: no human reply in the next 100 people emailed (then change who we write to, not the words).
+
 ## Needed from the user (only what we cannot do ourselves)
 
 Purchases now, in parallel with the first runs (they need a card):
