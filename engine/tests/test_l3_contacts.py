@@ -126,6 +126,11 @@ def _include_tier_3(client_dir):
 
 
 def test_tier_3_is_parked_by_the_launch_plan(env):
+    # A client can park Tier 3 (max_contacts 0); TMJ did until D36, so park it here explicitly.
+    path = env / "clients" / CLIENT / "scoring.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["enrichment_policy"]["tier_3"] = {"max_contacts": 0}
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
     cfg = load_client(CLIENT)
     conn = db.connect()
     a = _account(conn, "Groothandel BV", "groothandel.example", "tier_2", "51-200")

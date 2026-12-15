@@ -11,7 +11,8 @@ import yaml
 LAUNCH_SAFEGUARDS = {"gate.yaml": ["verify_statuses"],
                      "sending.yaml": ["min_warmup_days", "min_warmup_reputation", "send_order", "require_backup",
                                       "mailbox_health"],
-                     "scoring.yaml": ["enrichment_policy.email_first"]}     # TMJ D33
+                     "scoring.yaml": ["enrichment_policy.email_first",          # TMJ D33
+                                      "enrichment_policy.people_first"]}        # TMJ D36
 
 
 def engine_defaults(client_dir: Path) -> None:

@@ -106,6 +106,12 @@ def test_lookalike_question_score_and_tier(env):
 
 
 def test_push_holds_parked_tiers(env):
+    # A client can leave Tier 3 out of sending.yaml send_tiers; TMJ did until D36, so park it here explicitly.
+    import yaml
+    path = env / "sending.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["send_tiers"] = ["tier_1", "tier_2"]
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
     cfg = load_client(CLIENT)
     conn = db.connect()
     acc = _approved(conn, "Klein BV", "NL", "Cas", "cas@klein.example")
