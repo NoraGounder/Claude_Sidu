@@ -215,6 +215,14 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   January target: about 220 people emailed, at least 2% useful replies, at least 2 meetings.
   Change if: the first 100 people on v2 give no useful reply (then change the offer, not the wording), or
   finance or owners reply better than operations.
+- **D37. Daily cap raised (2026-12-15, Sidarth: "raise the daily cap... more inboxes once we have at least one
+  meeting booked").** `limits.yaml`: 40 to 75 emails a day, 18 to 25 per mailbox. In Smartlead: the three
+  getmarblejar.com mailboxes from 15 to 25 a day, and the campaign from 10 to 18 new leads a day (75 / 4 steps).
+  The three marblejarhub.com mailboxes stay at 15 and out of the campaign (D35). Real capacity now is
+  3 x 25 = 75 a day, about 18 new companies a day, about 290 in January's 16 sending days, so most of the
+  306 first contacts. Guards: `auto_pause` on bounces, `mailbox_health` unlinks a mailbox below 95%.
+  New mailboxes only after the first booked meeting (Sidarth). Change if: a getmarblejar.com mailbox falls
+  below 95%, bounces pass 2%, or a spam complaint comes in; then back to 18 per mailbox.
 
 ## Needed from Mithun (only what we cannot do for him)
 
