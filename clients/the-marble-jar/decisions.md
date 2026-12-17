@@ -223,6 +223,16 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   306 first contacts. Guards: `auto_pause` on bounces, `mailbox_health` unlinks a mailbox below 95%.
   New mailboxes only after the first booked meeting (Sidarth). Change if: a getmarblejar.com mailbox falls
   below 95%, bounces pass 2%, or a spam complaint comes in; then back to 18 per mailbox.
+- **D38. Replace marblejarhub.com, don't add to it (2026-12-17, Sidarth: "What is the right strategy... do
+  that").** Smartlead support (16 Dec) confirmed marblejarhub.com is not recovering (80-84%, about 19% of
+  warm-up to spam) and advised SmartSenders' Replace: a new domain with three fresh mailboxes. Asked support to
+  process it as a swap (still six mailboxes, so within the "no new inboxes before a meeting" rule), to name the
+  price first if it costs more than now, and to cancel marblejarhub.com once the new ones are live. Why: all of
+  January otherwise rests on one domain at 25 a mailbox; a second healthy domain lets getmarblejar.com go back to
+  18 a mailbox and keeps sending if one domain slips. Ordered by 18 Dec, it is warm around 6-8 Jan. When it
+  arrives: add the domain to `sending.yaml` `mailbox_domains`, warm-up at 15, link it only when warm
+  (`min_warmup_days`, 95%+). Capacity is not the bottleneck: the January test (D36) is. Change if: the
+  replacement costs more than about $15 a month extra (then cancel marblejarhub.com and stay on one domain).
 
 ## Needed from Mithun (only what we cannot do for him)
 
