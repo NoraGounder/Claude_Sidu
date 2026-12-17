@@ -167,6 +167,15 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
     shop_pts = 4 if (sm or 0) >= 2 else 3 if sm == 1 else 1 if (near and near <= 900) else 0
     parts["daily_life"] = w["daily_life"] * (walk_pts + shop_pts) / 10
 
+    if w.get("sbahn"):
+        m = it.get("sbahn_m")
+        sb = 0.0 if m is None else 1.0 if m <= 500 else 0.6 if m <= 800 else 0.3
+        if rough:
+            sb = min(sb, 0.5)  # no street: the postcode centre says little about the walk
+        parts["sbahn"] = w["sbahn"] * sb
+        if m is not None and m <= 800:
+            plus.append(f"S-Bahn {it.get('sbahn_station')} ~{round(m * 1.25 / 80)} min walk")
+
     fit = p["type_points"].get(kind, 6)
     if kind == "wg" and it.get("wg_size") and it["wg_size"] <= 3:
         fit += p["wg_small_bonus"]

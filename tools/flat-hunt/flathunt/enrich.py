@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 MVG_ROUTES = "https://www.mvg.de/api/bgw-pt/v3/routes"
+MVG_NEARBY = "https://www.mvg.de/api/bgw-pt/v3/stations/nearby"  # stations within roughly 750-950 m
 BERLIN = ZoneInfo("Europe/Berlin")
 
 
@@ -159,6 +160,26 @@ class Enricher:
             if r:
                 got[ap["code"]] = r["min"]
         it["airports"] = got
+
+    def sbahn(self, it: dict):
+        """Nearest S-Bahn station in MVG's nearby list (sbahn_m stays None when none is within its ~800 m reach)."""
+        if it.get("lat") is None:
+            return
+        key = f"{it['lat']:.4f},{it['lon']:.4f}"
+        if self.st.cache_has("sbahn", key):
+            hit = self.st.cache_get("sbahn", key)
+        else:
+            r = self.c.get(MVG_NEARBY, api=True, delay=0.6, params={"latitude": it["lat"], "longitude": it["lon"]})
+            if r is None or r.status_code != 200:
+                return  # transient: try again next run
+            try:
+                stations = r.json()
+            except ValueError:
+                return
+            sb = sorted((s.get("distanceInMeters") or 0, s.get("name")) for s in stations if "SBAHN" in (s.get("transportTypes") or []))
+            hit = [sb[0][0], sb[0][1]] if sb else None
+            self.st.cache_put("sbahn", key, hit)
+        it["sbahn_m"], it["sbahn_station"] = (hit[0], hit[1]) if hit else (None, None)
 
     # daily life
     def supermarkets(self, it: dict):

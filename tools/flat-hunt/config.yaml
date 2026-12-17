@@ -14,7 +14,7 @@ search:
   ideal_move_in_by: 2027-01-31     # full timing points up to here
   latest_move_in: 2027-02-28       # hard limit
   min_months: 4                    # reject sublets shorter than this
-  max_commute_min: 40              # door to door, hard limit
+  max_commute_min: 45              # door to door, hard limit (45 lets most of Laim in)
   target_commute_min: 25           # full commute points at or below this
   max_crow_km: 17                  # skip routing beyond this distance from work
   require_anmeldung: true          # reject listings that rule out registering an address
@@ -67,7 +67,7 @@ sources:
       - https://www.facebook.com/groups/245226895508982/
       - https://www.facebook.com/groups/wg.und.wohnung.muenchen/
 
-# Area character for "not isolated, people around, easy shopping".
+# Preferred areas (Pasing and Laim first), also "not isolated, people around, easy shopping".
 # Keys are matched case-insensitively against district text and postcodes.
 # Score out of 10. Unknown areas get `default`.
 areas:
@@ -75,10 +75,10 @@ areas:
   scores:
     pasing: 10
     "81241": 10
-    laim: 9
-    "80686": 9
-    "80687": 9
-    "80689": 9
+    laim: 10
+    "80686": 10
+    "80687": 10
+    "80689": 10
     schwanthalerhöhe: 9
     westend: 9
     "80339": 9
@@ -113,11 +113,12 @@ areas:
     gilching: 3
 
 weights:            # points; total 100. Tuned for a weekday base you fly into (home life is elsewhere)
-  commute: 30       # door to door to work: about 6 trips a week
+  commute: 15       # door to door to work: about 6 trips a week
   airport: 10       # Munich and Memmingen airports to home, averaged: about 2 trips a week
-  price: 20
-  area: 5           # area character: matters less for a place mostly used to sleep and work
-  daily_life: 10    # walk to the first station + supermarkets nearby (late arrivals)
+  price: 15
+  area: 20          # preferred areas: Pasing and Laim first, Germering fine
+  sbahn: 10         # walk to the nearest S-Bahn station: full points within 500 m, some up to ~900 m
+  daily_life: 5     # walk to the first stop of the commute + supermarkets nearby (late arrivals)
   fit: 15           # own place vs WG, furnished, set up for weekly commuters
   timing: 10
 
