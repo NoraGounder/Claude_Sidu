@@ -155,7 +155,11 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
         got = it.get("airports") or {}
         pts = [_lin(got[a["code"]], a["target_min"], a["max_min"]) if got.get(a["code"]) is not None else 0.4 for a in s["airports"]]
         parts["airport"] = w["airport"] * sum(pts) / len(pts)
-    parts["price"] = w["price"] * _lin(warm / cap, 0.65, 1.0) if warm and cap else 0
+    eur = p.get("price_eur")  # one euro scale for every type: cheap beats "cheap for a studio"
+    if warm and eur:
+        parts["price"] = w["price"] * _lin(warm, eur["best"], eur["worst"])
+    else:
+        parts["price"] = w["price"] * _lin(warm / cap, 0.65, 1.0) if warm and cap else 0
     a_pts, a_label = area_points(it, cfg)
     it["area_label"] = a_label
     parts["area"] = w["area"] * a_pts / 10
@@ -184,7 +188,7 @@ def score(it: dict, cfg: dict, med: dict) -> dict:
         plus.append("furnished")
     if kind == "studio" and size and size >= 30:
         fit += 1
-    parts["fit"] = min(w["fit"], fit * w["fit"] / 15)
+    parts["fit"] = min(w["fit"], fit * w["fit"] / p.get("fit_max", 15))
 
     if move_in is None:
         timing = 0.5

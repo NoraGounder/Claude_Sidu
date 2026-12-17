@@ -115,16 +115,18 @@ areas:
 weights:            # points; total 100. Tuned for a weekday base you fly into (home life is elsewhere)
   commute: 15       # door to door to work: about 6 trips a week
   airport: 10       # Munich and Memmingen airports to home, averaged: about 2 trips a week
-  price: 15
+  price: 20         # warm rent in euros (see prefs.price_eur): keep costs low
   area: 20          # preferred areas: Pasing and Laim first, Germering fine
   sbahn: 10         # walk to the nearest S-Bahn station: full points within 500 m, some up to ~900 m
   daily_life: 5     # walk to the first stop of the commute + supermarkets nearby (late arrivals)
-  fit: 15           # own place vs WG, furnished, set up for weekly commuters
+  fit: 10           # WG room first, furnished, set up for weekly commuters
   timing: 10
 
 prefs:
-  type_points: {studio: 15, wg: 11, flat: 10}   # own small flat best; a WG room suits a part-week base; 2+ rooms is more than needed
+  type_points: {wg: 15, studio: 11, flat: 8}    # a shared WG room is preferred: cheaper and less isolated; 2+ rooms is more than needed
+  price_eur: {best: 650, worst: 1500}          # warm rent: full price points at or below best, none at worst, any type
   wg_small_bonus: 2         # 2er/3er WG
+  fit_max: 21               # fit points reach the full weight here (furnished small WG = 15 + 2 + 4)
   furnished_bonus: 4        # nothing to buy or move for a part-time home
   last_mile_bike: true      # count a bike parked at the work-side station
   bike_last_mile_min: 6
