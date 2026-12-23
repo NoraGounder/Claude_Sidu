@@ -9,7 +9,9 @@ campaign_prefix: "QW"
 # used. A domain listed here and in another client's sending.yaml stops push for both.
 # Bought 2026-11-11 through SmartSenders, 3 mailboxes each, both forwarding to quailworks.co:
 # getquailworks.com on Google, quailworksforward.com on Outlook.
-mailbox_domains: [getquailworks.com, quailworksforward.com, teamquailworks.com]   # Q51
+# teamquailworks.com left out on 2026-12-23: it is on the SURBL abuse list, which company mail filters read.
+# Put it back once https://surbl.org/surbl-analysis shows it clear (Q62).
+mailbox_domains: [getquailworks.com, quailworksforward.com]   # Q51, Q62
 
 # US and UK (decisions.md Q8). US Central time keeps sends inside working hours from coast to coast.
 regions:
@@ -20,7 +22,7 @@ schedule:
   days_of_the_week: [1, 2, 3, 4]   # Monday-Thursday: four sending days for capacity (decisions.md Q19)
   start_hour: "09:00"
   end_hour: "16:30"
-  min_time_btw_emails: 8           # minutes between sends per mailbox
+  min_time_btw_emails: 30          # minutes between sends per mailbox (Q62; at 8, a day's mail left in two hours)
 
 settings:
   track_open: false                # pixels hurt deliverability and are unreliable
@@ -48,6 +50,12 @@ min_warmup_reputation: 95
 # The ramp (limits.yaml) is kept by the campaign's daily total, capped at ready mailboxes x the per-mailbox
 # cap, so a mailbox whose own Smartlead ceiling is higher (15 a day) can still be used (Q46).
 spread_daily_cap: true
+# Follow-ups are not part of a campaign's daily setting, so each mailbox's own ceiling in Smartlead is lowered
+# to limits.yaml max_per_mailbox_per_day at every upload (Q62: 120 emails went out on 21 Dec, cap 60).
+enforce_mailbox_cap: true
+# `sync` takes a mailbox that falls below the warm-up rule out of an active campaign, and brings it back when it
+# passes again (Q62: quailworksforward.com fell to 60-76% while it kept sending).
+mailbox_health: true
 # New leads a day are shared by each region's number of leads (US 161, UK 6), not split in half (Q55).
 split_daily_by_leads: true
 

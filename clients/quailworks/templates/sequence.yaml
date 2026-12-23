@@ -6,7 +6,9 @@
 # presume nothing, the GDPR notice at the end of email 1. Placeholders in {curly_braces}.
 # A hook is only used when its fact exists; otherwise the next one in `hook_priority` applies.
 
-hook_priority: [sales_job_ad, trade_show, certification, growth, sales_stack, generic]
+# Q62: only the sales vacancy is worth a line of its own; the other openings ("I saw 5 open roles", "how do you
+# find your next customers") say nothing a hundred other senders do not. Their texts stay below, unused.
+hook_priority: [sales_job_ad, generic]
 # The most specific supported opening goes first; Jev 1.14's fact check still falls back down this list.
 # (First drafts, 2026-11-10: with Jev choosing, 155 of 185 emails used the generic opening.)
 angle: priority
@@ -63,15 +65,10 @@ process:
 hooks:
   sales_job_ad:
     needs: job_title
-    description: Open with the sales or business development role they are hiring for
-    # Q60: help the hire instead of competing with it, and no "I saw the opening" (every recruiter's line).
+    description: Add that the list helps the person they are hiring for the sales role
     subject:
-      en: "buyers for your new {job_title}"
-    en: "{company} is hiring: whoever takes the {job_title} role will need pipeline on day one."
-    market_line:
-      en: "Three companies in your market are hiring {market_role} this month: {market_names}. A hire like that often means a project is coming that needs what you sell."
-    cta:
-      en: "I can send 10 companies in your market with a buying signal like that, each with its source. Want the list?"
+      en: "three possible buyers for {company}"
+    en: "I also saw your {job_title} opening. The list may be useful to whoever takes the role."
   trade_show:
     needs: trade_show
     description: Open with the trade show their website mentions
@@ -99,20 +96,18 @@ hooks:
     en: "I saw a job ad at {company} that mentions {stack}. How do new accounts get into {stack} today: added by hand, or already automated?"
   generic:
     needs: null
-    description: Open with how they find new customers today
+    description: Say why a new engineering hire is worth acting on
+    about_sender: true     # speaks only of the sender, so there is no claim about the company to fact-check (Q62)
     subject:
-      en: "next customers at {company}"
-    # A pure question: the first version listed channels and was flagged as an assumption in 43% of drafts.
-    en: "Quick question: how does {company} find its next customers today?"
+      en: "three possible buyers for {company}"
+    en: "I spent over a decade as the engineer on the buying side: a hire like that often means a project is starting, and that is when we picked suppliers."
 
-# Email 1 (Q60, 2026-12-15): about 70 words, the buyer list first, one ask; the promise moved to email 2 and
-# the founder's background to email 3. Earlier (Q42, 2026-11-16): show the work first. Three companies in the prospect's market
-# that are hiring now (markets.yaml, from job postings) follow the opening, then the one promise, then
-# one small ask for the rest of the list. Without a market list the email falls back to offering it.
+# Email 1 (Q62, 2026-12-23): opens with three named companies picked for this prospect (markets.yaml `fit`),
+# each with its open role, and asks whether they fit. Earlier: Q60 (hook first, companies per segment), Q42.
 market_line:
-  en: "Three companies in your market are hiring {market_role} this month: {market_names}."
+  en: "{market_names} are all hiring right now. Would any of them be a good customer for {company}?"
 cta_market:
-  en: "I have seven more like these, each with the job posting behind it. Want the list?"
+  en: "I have the full list of 10, each with the job posting behind it. Want it?"
 
 # The ask when no market list is available ({cta}).
 cta:
@@ -123,7 +118,9 @@ steps:
     en: |
       {greeting} {first_name},
 
-      {hook} {market_line}
+      {market_line}
+
+      {hook}
 
       {cta}
 

@@ -247,6 +247,25 @@ def cmd_approve(args) -> int:
     return 0
 
 
+def cmd_requeue(args) -> int:
+    """Rewrite leads that are uploaded but not emailed yet with today's facts and copy."""
+    from gtm.layers import l6_send
+    from gtm.sources.jev import JevPolicyError, JevUnavailable
+    from gtm.sources.smartlead import SmartleadError
+
+    cfg = load_client(args.client)
+    if args.live and not _backup_guard(args.client):
+        return 8
+    try:
+        t = l6_send.requeue(cfg, db.connect(), limit=args.limit, live=args.live)
+    except (SmartleadError, JevUnavailable, JevPolicyError) as exc:
+        print(f"Stopped: {exc}")
+        return 5
+    print(f"Queue: {t['queued']} leads not emailed yet. " + (f"Rewritten {t['updated']}, paused {t['parked']} (no approved draft)."
+          if args.live else "Dry run: add --live to rewrite them."))
+    return 0
+
+
 def cmd_push(args) -> int:
     """Layer 6: upload eligible leads to Smartlead. Campaigns are not started."""
     from gtm.layers import l6_send
@@ -806,6 +825,11 @@ def build_parser() -> argparse.ArgumentParser:
     li = sub.add_parser("linkedin", help="Tier 1 contacts emailed on a day (default yesterday), for manual LinkedIn requests")
     li.add_argument("--day", help="YYYY-MM-DD (default: yesterday)")
     li.set_defaults(func=cmd_linkedin)
+
+    rq = sub.add_parser("requeue", help="rewrite uploaded leads not emailed yet with today's facts and copy")
+    rq.add_argument("--live", action="store_true", help="change the leads in Smartlead (default: count only)")
+    rq.add_argument("--limit", type=int)
+    rq.set_defaults(func=cmd_requeue)
 
     fu = sub.add_parser("funnel", help="funnel and cost per step for this client (free)")
     fu.set_defaults(func=cmd_funnel)

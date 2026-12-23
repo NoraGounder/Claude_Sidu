@@ -25,7 +25,7 @@ def report(cfg: ClientConfig, conn) -> dict:
             "SELECT COUNT(*) FROM contacts c JOIN accounts a ON a.id=c.account_id WHERE c.client=?"
             " AND a.status IN ('tier_1','tier_2') AND (c.status='ready' OR (c.status='held'"
             " AND c.status_reason='sender_consent_pending'))"),
-        "emailed": one("SELECT COUNT(DISTINCT contact_id) FROM outbound WHERE client=?"),
+        "uploaded to Smartlead": one("SELECT COUNT(DISTINCT contact_id) FROM outbound WHERE client=?"),
         "positive replies": one("SELECT COUNT(DISTINCT contact_id) FROM replies WHERE client=? AND category IN (?,?,?)", *POSITIVE),
         "meetings held": one(f"SELECT COUNT(*) FROM deals WHERE client=? AND stage IN ({','.join('?' * len(HELD))})", *HELD),
         "customers won": one("SELECT COUNT(*) FROM deals WHERE client=? AND stage='won'"),

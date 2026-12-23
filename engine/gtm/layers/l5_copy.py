@@ -108,7 +108,15 @@ def clean_company(name: str, extra_suffixes: list[str] | None = None, cut: list[
     if extra_suffixes:
         alts = "|".join(re.escape(s).replace(r"\.", r"\.?") for s in extra_suffixes)
         out = re.sub(rf"\s*,?\s*\b({alts})\.?\s*$", "", out, flags=re.I)
+    if re.fullmatch(r"the \w+", out, flags=re.I):
+        return name.strip()                   # "The Aerospace Corporation" is not "The Aerospace"
     return out or name.strip()
+
+
+def notice_for(rules: dict, lang: str, contact) -> str:
+    """The GDPR notice, with {email_source} (optional) filled with the finder that supplied this address."""
+    source = str(contact["email_source"] or "").split(" + ")[0].strip() if "email_source" in contact.keys() else ""
+    return rules["gdpr_notice"][lang].replace("{email_source}", source or "a business data provider")
 
 
 MAX_TITLE_WORDS = 5
@@ -316,7 +324,8 @@ def render(seq: dict, lang: str, hook: str, process: str, facts: dict, contact: 
     if market and seq.get("market_line"):
         from gtm.markets import join_names
         line = (seq["hooks"][hook].get("market_line") or seq["market_line"])[lang]
-        values["market_line"] = line.format(market_names=join_names(market["names"]), market_role=market["role"])
+        values["market_line"] = line.format(market_names=join_names(market["names"]), market_role=market["role"],
+                                            company=values["company"])
     else:
         values["market_line"] = ""
     # Optional: the ask that follows the opening, per hook (hooks.<hook>.cta) or one for all (cta).
@@ -353,7 +362,8 @@ def _log_jev(conn, cfg, account_id, result: JevResult) -> None:
          result.cost_usd, result.latency_ms, result.request_id, "succeeded", None, db.now_iso()))
 
 
-def draft(cfg: ClientConfig, conn, jev: JevClient | None = None, redo: bool = False, limit: int | None = None) -> dict:
+def draft(cfg: ClientConfig, conn, jev: JevClient | None = None, redo: bool = False, limit: int | None = None,
+          contact_ids: list[int] | None = None) -> dict:
     check_policy(cfg.ai)
     seq, rules = load_sequence(cfg), load_rules(cfg)
     signal_rules, title_signal = rules_for(cfg.scoring), job_signal(cfg)
@@ -364,6 +374,8 @@ def draft(cfg: ClientConfig, conn, jev: JevClient | None = None, redo: bool = Fa
         " WHERE c.client=? AND (c.status='ready' OR (c.status='held' AND (c.status_reason='sender_consent_pending'"
         " OR c.status_reason LIKE 'unverified_email%')))"   # previews may be drafted before verification; push needs 'ready'
         f"{done} ORDER BY c.id", (cfg.slug,)).fetchall()]
+    if contact_ids is not None:
+        rows = [r for r in rows if r["id"] in set(contact_ids)]
     rows = rows[:limit] if limit else rows
     jev = jev or JevClient(cfg.ai)
     totals = {"drafted": 0, "needs_review": 0, "preview": 0, "hooks": {}}
@@ -378,8 +390,22 @@ def draft(cfg: ClientConfig, conn, jev: JevClient | None = None, redo: bool = Fa
             # Optional (sequence.yaml market_line, clients/<client>/markets.yaml): three companies in the
             # prospect's market that are hiring now, from job postings, named in email 1.
             from gtm import markets
-            m = markets.pick(cfg, conn, account)
-            if m:
+            fit = (markets.load_config(cfg) or {}).get("fit")
+            m = (markets.pick_fit(cfg, conn, account, jev, log=lambda r: _log_jev(conn, cfg, account["id"], r))
+                 if fit else markets.pick(cfg, conn, account))
+            if fit and not m:
+                totals["no_market"] = totals.get("no_market", 0) + 1
+                if fit.get("required"):
+                    # No three plausible buyers: the email's offer cannot be shown, so it is not written.
+                    conn.execute("UPDATE drafts SET status='rejected', review_note='no fitting market list', updated_at=?"
+                                 " WHERE contact_id=?", (db.now_iso(), contact["id"]))
+                    conn.commit()
+                    continue
+            if m and fit:
+                facts["market"] = {"value": f"{markets.join_names(m['names'])} are hiring", "names": m["names"],
+                                   "role": m["role"], "source": " ".join(m["sources"]), "fit": m["fit"], "list": m["list"],
+                                   "qa": "Other companies (not the recipient) with these open job postings now"}
+            elif m:
                 facts["market"] = {"value": f"{markets.join_names(m['names'])} are hiring {m['role']} this month",
                                    "names": m["names"], "role": m["role"], "source": " ".join(m["sources"]),
                                    "qa": "Companies in the recipient's market with open job postings now (not the recipient)"}
@@ -401,7 +427,7 @@ def draft(cfg: ClientConfig, conn, jev: JevClient | None = None, redo: bool = Fa
         order = [hook] + [h for h in seq["hook_priority"] if h in hooks and h != hook]
         for attempt in order:
             subject, steps = render(seq, lang, attempt, process, facts, contact, account, sender,
-                                    rules["gdpr_notice"][lang])
+                                    notice_for(rules, lang, contact))
             unsupported = _fact_check(cfg, conn, jev, seq, lang, attempt, subject, facts, contact, account, sender)
             hook = attempt
             if unsupported < threshold:
@@ -429,6 +455,12 @@ def draft(cfg: ClientConfig, conn, jev: JevClient | None = None, redo: bool = Fa
 def _fact_check(cfg, conn, jev, seq, lang, hook, subject, facts, contact, account, sender) -> float:
     """Jev 1.14 checks only what claims something about the company: the subject and the opening.
     Data minimisation: no names are sent."""
+    if seq["hooks"][hook].get("about_sender"):
+        # Optional: a fixed opening about the sender only. It states nothing about the company, which is
+        # enforced here: a placeholder would bring a company fact in, and then it has to be checked.
+        if "{" in seq["hooks"][hook][lang]:
+            raise ValueError(f"hooks.{hook}: about_sender openings cannot contain placeholders")
+        return 0.0
     hook_text = seq["hooks"][hook][lang].format(
         company=company_name(seq, account["name"]),
         **fact_values(seq, facts))
@@ -463,12 +495,12 @@ def auto_approve(cfg: ClientConfig, conn) -> dict:
     threshold = cfg.ai["thresholds"]["unsupported_claim"]
     counts = {"approved": 0, "left_for_review": 0}
     ts = db.now_iso()
-    for d in conn.execute("SELECT * FROM drafts WHERE client=? AND status IN ('draft','needs_review')",
-                          (cfg.slug,)).fetchall():
+    for d in conn.execute("SELECT d.*, c.email_source FROM drafts d JOIN contacts c ON c.id=d.contact_id"
+                          " WHERE d.client=? AND d.status IN ('draft','needs_review')", (cfg.slug,)).fetchall():
         steps = json.loads(d["steps_json"])
         text = " ".join(s["body"] for s in steps).lower() + " " + d["subject"].lower()
         ok = (d["status"] == "draft" and (d["qa_unsupported_p"] or 0) < threshold
-              and rules["gdpr_notice"][d["language"]] in steps[0]["body"]
+              and notice_for(rules, d["language"], d) in steps[0]["body"]
               and all(s["body"].strip() and "{" not in s["body"] for s in steps)
               and all(m in s["body"].lower() for s in steps for m in must)
               and not any(b in text for b in banned))
@@ -515,7 +547,8 @@ def import_review(cfg: ClientConfig, conn, path: str) -> dict:
     with open(path, newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
             decision = (row.get("decision") or "").strip().lower()
-            d = conn.execute("SELECT * FROM drafts WHERE id=? AND client=?", (row["draft_id"], cfg.slug)).fetchone()
+            d = conn.execute("SELECT d.*, c.email_source FROM drafts d JOIN contacts c ON c.id=d.contact_id"
+                             " WHERE d.id=? AND d.client=?", (row["draft_id"], cfg.slug)).fetchone()
             if not d or decision not in {"approve", "approved", "reject", "rejected"}:
                 counts["unchanged"] += 1
                 continue
@@ -534,7 +567,7 @@ def import_review(cfg: ClientConfig, conn, path: str) -> dict:
                 if new and new != step["body"]:
                     step["body"], edited = new, True
             subject = (row.get("subject") or d["subject"]).strip()
-            if rules["gdpr_notice"][d["language"]] not in steps[0]["body"]:
+            if notice_for(rules, d["language"], d) not in steps[0]["body"]:
                 counts["errors"].append(f"draft {d['id']}: the GDPR notice was removed from email 1")
                 continue
             conn.execute("UPDATE drafts SET status='approved', subject=?, steps_json=?, edited=?, review_note=?,"

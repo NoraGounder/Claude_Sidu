@@ -4,8 +4,9 @@
 
 posted_last_days: 30
 # Weekly, 50 postings per segment (about 350 records): well inside the Start plan (decisions.md Q44).
-refresh_days: 7
-postings_per_segment: 50
+refresh_days: 6            # the weekly run is 7 days apart, give or take minutes (7 skipped the 18 Dec refresh)
+postings_per_segment: 150  # Q62: a larger pool, so each prospect can get companies that fit it
+companies_per_segment: 60
 min_employees: 51
 exclude_industries: [Staffing and Recruiting, Human Resources Services, IT Services and IT Consulting]
 exclude_title_words: [software, test automation, QA, marketing automation, recruiter, intern]
@@ -14,6 +15,23 @@ exclude_title_words: [software, test automation, QA, marketing automation, recru
 # alongside our prospects rather than buy from them) and recruiters. Matched as part of the name.
 never_name: [automation, robotic, fanuc, abb, kuka, yaskawa, audubon, symphonyai, recruit, staffing, talent,
              dsj global, search, consulting]
+
+# Q62: per prospect, Jev 1.14 judges which hiring companies could buy what THIS prospect sells, from the
+# prospect's own description and the job posting. Fewer than min_list fits: no email (required: true).
+fit:
+  required: true
+  threshold: 0.60
+  min_list: 10             # email 1 offers a list of 10, so 10 fitting companies have to exist
+  max_candidates: 240
+  per_request: 15
+  question: >-
+    Could "{buyer}" realistically be a customer of "{seller}": a company that would buy and use the products
+    described under seller in its own factories, labs, warehouses, vehicles or engineering work? Judge from what
+    the seller sells and from the buyer's industry and open job. Answer no when the buyer is a competitor or
+    maker of similar products, a staffing, consulting or construction firm, or in an industry with no clear use
+    for the seller's products.
+  "true": A realistic customer for what the seller sells
+  "false": Not a realistic customer, a competitor, or no clear use
 
 segments:
   robotics_automation_us: {role_label: "automation and controls engineers",

@@ -88,6 +88,7 @@ python -m gtm --client quailworks discover-hiring --dry-run   # Layer 1 by signa
 python -m gtm --client quailworks-engineering discover-companies --dry-run   # Layer 1 by firmographics on BlitzAPI (hiring.yaml company_searches)
 python -m gtm --client quailworks funnel                      # funnel and cost per step, this client only (free)
 python -m gtm --client quailworks linkedin                    # yesterday's Tier 1 contacts, for manual LinkedIn requests
+python -m gtm --client quailworks requeue               # weekly after markets: rewrite leads not emailed yet; --live changes Smartlead
 python -m gtm --client quailworks markets --refresh           # weekly: hiring companies per segment, named in email 1 (markets.yaml)
 pytest -q
 ```
@@ -172,9 +173,13 @@ them, The Marble Jar's original behaviour applies (`engine/tests/test_quailworks
   `avoid_overlap_with` / `overlap_days` (hold companies another of the sender's own offers emailed
   recently; company domains and names only, for offers run by one company under one founder's name;
   `push` also reads the other offers' campaigns in the shared Smartlead account by their `campaign_prefix`)
+  `mailbox_health: true` (sync takes weak mailboxes out of a campaign and back), `enforce_mailbox_cap: true` (push
+  lowers each own mailbox's Smartlead ceiling to limits.yaml, because follow-ups ignore the campaign's daily setting)
 - `sample.yaml`: the Signal Sample (`sample` command): signals and weights for a prospect's market
 - `markets.yaml` + `sequence.yaml` `market_line` / `cta_market`: name three hiring companies in the
   prospect's market in email 1 (`markets --refresh` weekly; `never_name` keeps vendors and recruiters out)
+  Optional `fit`: Jev 1.14 picks, per prospect, the hiring companies that could buy what it sells; `required: true` writes
+  no email without `min_list` fits. `requeue --live` (weekly) rewrites uploaded leads that were not emailed yet
 - `hiring.yaml`: discovery by hiring signal (`discover-hiring`, BlitzAPI): job titles, industries per
   search; `limits.yaml` `blitzapi_records` caps the records used a month. `scoring.yaml`
   `enrichment_policy.email_first: blitzapi` tries BlitzAPI for work emails before FullEnrich;

@@ -572,6 +572,32 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   not yet emailed; people mid-sequence keep their thread. No A/B: about 50 a side cannot be read.
   Would change: no human reply in the next 100 people emailed (then change who we write to, not the words).
 - **Q61 (2026-12-23) Holiday pause.** Sidarth approved "Pause until 4 Jan": the QW US, UK and REFERRALS campaigns are paused from 23 Dec. A scheduled task restarts them on Mon 4 Jan 2027 at 15:10 Warsaw time, after a backup, a sync and a bounce check (under 3%, no complaints). The daily run keeps syncing replies during the pause. The 29 Dec review moves to 8 Jan. Would change: a reply that needs a follow-up before then.
+- **Q62. Full audit and fixes (2026-12-23, the user: "do a complete audit and optimize").** 175 people emailed
+  (455 emails), 0 human replies. At published 2026 reply rates per person (0.7% to 1.6%) 1 to 3 replies were expected,
+  so zero is weak, not proof. Causes found, worst first:
+  1. *Relevance.* The three "companies in your market" came from a list per segment, not from what the prospect
+     sells: a genetics lab and a builder were named to robot makers. Now Jev 1.14 judges about 240 hiring companies per
+     prospect against its own description (markets.yaml `fit`, engine `markets.pick_fit`); the best three are named with
+     their open role, and a prospect with fewer than 10 fits is not emailed. About $0.003 a prospect.
+  2. *Inbox placement.* quailworksforward.com sent 43% of all emails while its warm-up mail went to spam 34% of the
+     time (last 7 days). Its reputation was already 91-94% on 7 December and the `mailbox_health` option existed, but was
+     not switched on here. On now; the three mailboxes are out of the campaigns and keep warming up.
+     teamquailworks.com is on the SURBL abuse list: out of the campaigns until it is cleared. The three
+     getquailworks.com mailboxes (100%, not listed) lost their Google connection on 23 December.
+  3. *Volume over the approved cap.* 98 emails on 14 December and 120 on 21 December, cap 60, up to 15 a mailbox, most of
+     them within two hours: follow-ups are not part of a campaign's daily setting. Every mailbox is now capped at 10 in
+     Smartlead (`enforce_mailbox_cap`), 30 minutes apart, 7 new US leads a day while only three mailboxes are healthy.
+  4. *Openings that say nothing* ("I saw 5 open roles", "how do you find your next customers"): dropped. The email now
+     opens with the three named companies; one line on the sales vacancy or on the founder's years as the buyer.
+     The founder line has no claim about the company, so it skips Jev's fact check (`about_sender`; the engine
+     refuses it if it contains a placeholder).
+  5. *Wrong source in the notice.* 48 people whose address came from BlitzAPI were told FullEnrich. The notice now names
+     the real finder. If one of them asks, the answer is BlitzAPI.
+  6. *Stale lists.* The weekly refresh skipped 18 December (7 days minus 13 minutes). Now 6 days, and `requeue --live`
+     rewrites leads not emailed yet every week, so "hiring right now" stays true.
+  Stack: nothing to buy. BlitzAPI ($99) is the only large cost; park it at the renewal around 16 January unless replies
+  come (the other chats use it too: ask first). Would change: 100 people emailed with this version, from healthy
+  mailboxes, without a human reply: then stop cold email for this offer rather than reword it again.
 
 ## Needed from the user (only what we cannot do ourselves)
 

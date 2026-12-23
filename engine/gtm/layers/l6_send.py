@@ -275,6 +275,22 @@ def check_mailboxes(cfg: ClientConfig, sending: dict, accounts: list[dict],
     return ok, problems
 
 
+def cap_mailboxes(cfg: ClientConfig, sending: dict, sl: SmartleadClient) -> list[str]:
+    """Optional (sending.yaml enforce_mailbox_cap): lower each own mailbox's Smartlead ceiling to
+    limits.yaml max_per_mailbox_per_day. A campaign's daily setting counts new leads only, so without this,
+    follow-ups fill every mailbox up to its own ceiling (120 emails on 2026-12-21 against a cap of 60).
+    Only ever lowers."""
+    cap = int(cfg.limits.sending.get("max_per_mailbox_per_day", 18))
+    domains = {d.lower() for d in sending.get("mailbox_domains") or []}
+    lowered = []
+    for a in sl.email_accounts():
+        name = str(a.get("from_email") or "")
+        if name.rsplit("@", 1)[-1].lower() in domains and int(a.get("message_per_day") or 0) > cap:
+            sl.set_mailbox_limit(int(a["id"]), cap)
+            lowered.append(name)
+    return lowered
+
+
 def shared_domains(cfg: ClientConfig) -> list[str]:
     """This client's sending domains that another client also lists (clients/*/sending.yaml). One
     Smartlead account serves several clients, so a domain must belong to exactly one of them."""
@@ -303,6 +319,8 @@ def push(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, plan: PushP
                                                        "(sending.yaml) in Smartlead"))
     ts = db.now_iso()
     totals = {"pushed": 0, "held": plan.held, "campaigns": {}, "mailbox_problems": problems}
+    if sending.get("enforce_mailbox_cap"):
+        totals["mailboxes_capped"] = cap_mailboxes(cfg, sending, sl)
     daily = cfg.limits.sending.get("max_emails_per_day", 120)
     if sending.get("spread_daily_cap"):
         # The per-mailbox cap is kept by the campaign total, not by each mailbox's own Smartlead ceiling:
@@ -350,6 +368,56 @@ def push(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, plan: PushP
             conn.commit()
         totals["pushed"] += len(leads)
         totals["campaigns"][region] = campaign_id
+    return totals
+
+
+def requeue(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, jev: JevClient | None = None,
+            limit: int | None = None, live: bool = False) -> dict:
+    """Rewrite the leads Smartlead has not emailed yet with today's facts and copy, so nobody gets a list of
+    job postings that is weeks old (Quailworks Q62). People already in a sequence are never touched. A lead
+    whose new draft is not approved (e.g. no fitting market list) is paused in Smartlead, not deleted, and comes back when a later draft passes.
+    Without `live` nothing is redrafted or changed: it only counts the queue."""
+    from gtm.layers import l5_copy
+    sl = sl or SmartleadClient()
+    totals = {"queued": 0, "updated": 0, "parked": 0}
+    for camp in conn.execute("SELECT * FROM campaigns WHERE client=?", (cfg.slug,)).fetchall():
+        by_email = {r["email"].lower(): dict(r) for r in conn.execute(
+            "SELECT o.contact_id, o.status, c.email FROM outbound o JOIN contacts c ON c.id=o.contact_id"
+            " WHERE o.campaign_id=? AND o.status IN ('pushed','parked')", (camp["id"],))}
+        emailed = sl.emailed_addresses(camp["smartlead_id"])
+        queue = []
+        for lead in sl.leads(camp["smartlead_id"]):
+            obj = lead.get("lead") or lead
+            address = str(obj.get("email", "")).lower()
+            if address in by_email and address not in emailed \
+                    and str(lead.get("status", "")).upper() in ("STARTED", "INPROGRESS", "PAUSED"):
+                queue.append((obj, by_email[address]))
+        queue = queue[:limit] if limit else queue
+        totals["queued"] += len(queue)
+        if not live or not queue:
+            continue
+        for obj, mine in queue:
+            contact_id = mine["contact_id"]
+            l5_copy.draft(cfg, conn, jev=jev, redo=True, contact_ids=[contact_id])
+            l5_copy.auto_approve(cfg, conn)
+            d = conn.execute("SELECT * FROM drafts WHERE contact_id=?", (contact_id,)).fetchone()
+            if d["status"] != "approved":
+                sl.pause_lead(camp["smartlead_id"], obj["id"])
+                conn.execute("UPDATE outbound SET status='parked', last_sync_at=? WHERE contact_id=?",
+                             (db.now_iso(), contact_id))
+                totals["parked"] += 1
+            else:
+                fields = {"tmj_subject": d["subject"],
+                          **{f"tmj_email_{n}": s["body"] for n, s in enumerate(json.loads(d["steps_json"]), start=1)}}
+                sl.update_lead(camp["smartlead_id"], obj["id"], {
+                    "email": obj["email"], "first_name": obj.get("first_name"), "last_name": obj.get("last_name"),
+                    "company_name": obj.get("company_name"), "custom_fields": fields})
+                if mine["status"] == "parked":
+                    sl.resume_lead(camp["smartlead_id"], obj["id"])
+                    conn.execute("UPDATE outbound SET status='pushed', last_sync_at=? WHERE contact_id=?",
+                                 (db.now_iso(), contact_id))
+                totals["updated"] += 1
+            conn.commit()
     return totals
 
 

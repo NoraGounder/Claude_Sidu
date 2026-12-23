@@ -5,6 +5,7 @@ rules exactly as they were, and the two clients must never see each other's rows
 """
 
 import json
+from types import SimpleNamespace
 import shutil
 
 import pytest
@@ -189,8 +190,15 @@ def _qw_contact(conn):
     return acc
 
 
-def test_quailworks_draft_from_facts_then_approval(env):
+MARKET = {"names": ["Plant A (controls engineer)", "Plant B (controls engineer)", "Plant C (process engineer)"], "role": "engineers",
+          "sources": ["https://jobs.example/1"], "fit": [0.9, 0.9, 0.8], "list": []}
+
+
+def test_quailworks_draft_from_facts_then_approval(env, monkeypatch):
+    from gtm import markets
     cfg = load_client(QW)
+    assert l5_copy.draft(cfg, db.connect(), jev=JevClient(cfg.ai, session=StubJev()))["drafted"] == 0
+    monkeypatch.setattr(markets, "pick_fit", lambda *a, **k: MARKET)
     conn = db.connect()
     _qw_contact(conn)
     stub = StubJev()
@@ -200,9 +208,10 @@ def test_quailworks_draft_from_facts_then_approval(env):
     steps, facts = json.loads(d["steps_json"]), json.loads(d["facts_json"])
     assert (d["hook"], d["process"], d["language"]) == ("sales_job_ad", "outbound", "en")
     assert facts["job_title"]["value"] == "sales development representative" and facts["stack"]["value"] == "HubSpot"
-    assert d["subject"] == "buyers for your new sales development representative"
+    assert d["subject"] == "three possible buyers for Acme Robotics"          # "Inc." dropped
     body = steps[0]["body"]
-    assert "Acme Robotics is hiring: whoever takes the sales development representative role" in body   # "Inc." dropped
+    assert "Plant B (controls engineer) and Plant C (process engineer) are all hiring right now" in body
+    assert "I also saw your sales development representative opening" in body
     assert body.splitlines()[0].endswith("Jordan,")
     assert "Quailworks sp. z o.o., ul. Mikołaja Reja 34, 26-225 Gowarczów, Poland." in body
     assert "http" not in body and not any("{" in s["body"] for s in steps)    # no link, no unfilled placeholder
@@ -223,10 +232,14 @@ def test_quailworks_draft_from_facts_then_approval(env):
     assert l7_handoff.sender_name(cfg) == "Sam"
 
 
-def test_banned_phrases_block_automatic_approval(env):
+def test_banned_phrases_block_automatic_approval(env, monkeypatch):
+    from gtm import markets
     cfg = load_client(QW)
     conn = db.connect()
     _qw_contact(conn)
+    assert l5_copy.draft(cfg, conn, jev=JevClient(cfg.ai, session=StubJev())) == {
+        "drafted": 0, "needs_review": 0, "preview": 0, "hooks": {}, "no_market": 1}      # no list, no email (Q62)
+    monkeypatch.setattr(markets, "pick_fit", lambda *a, **k: MARKET)
     (env / QW / "private").mkdir()
     (env / QW / "private" / "sender.yaml").write_text("first_name: Sam\n")
     l5_copy.draft(cfg, conn, jev=JevClient(cfg.ai, session=StubJev()))
@@ -338,8 +351,7 @@ def test_one_smartlead_account_keeps_each_sending_domain_with_one_client(env):
     sending = env / QW / "sending.yaml"
     text = sending.read_text()
     import yaml as _yaml
-    assert _yaml.safe_load(text)["mailbox_domains"] == ["getquailworks.com", "quailworksforward.com",
-                                                      "teamquailworks.com"]
+    assert _yaml.safe_load(text)["mailbox_domains"] == ["getquailworks.com", "quailworksforward.com"]
     sending.write_text(text.replace("mailbox_domains: [getquailworks.com,", "mailbox_domains: [GetMarbleJar.com, getquailworks.com,"))
     assert l6_send.shared_domains(load_client(QW)) == ["getmarblejar.com"]
     assert l6_send.shared_domains(load_client(TMJ)) == ["getmarblejar.com"]
@@ -547,14 +559,13 @@ def test_email_one_is_short_and_asks_one_thing(env):
     contact = {"id": 7, "first_name": "Dana", "title": "VP Sales", "persona": "sales_leader"}
     account = {"name": "Acme Robotics, Inc.", "industry": "Robotics"}
     sender, notice = {"first_name": "Sam"}, "Source and opt-out notice."
-    _, job = l5_copy.render(seq, "en", "sales_job_ad", "outbound", {"job_title": {"value": "account executive"}},
+    _, job = l5_copy.render(seq, "en", "sales_job_ad", "outbound", {"job_title": {"value": "account executive"}, "market": MARKET},
                             contact, account, sender, notice)
-    _, plain = l5_copy.render(seq, "en", "generic", "outbound", {}, contact, account, sender, notice)
+    _, plain = l5_copy.render(seq, "en", "generic", "outbound", {"market": MARKET}, contact, account, sender, notice)
     first = job[0]["body"]
-    assert "Acme Robotics is hiring: whoever takes the account executive role will need pipeline on day one." in first
-    assert "pipeline on day one" in first and "pipeline on day one" not in plain[0]["body"]
+    assert "I also saw your account executive opening" in first and "opening" not in plain[0]["body"]
     for body in (first, plain[0]["body"]):
-        assert body.count("?") <= 2 and "{" not in body and "10 companies" in body
+        assert body.count("?") <= 2 and "{" not in body and "full list of 10" in body
         assert len(body.replace(notice, "").split()) <= 80           # Q60: one idea, readable at a glance
         assert "12 qualified meetings" not in body and "turbopumps" not in body   # promise in email 2, story in 3
     assert "12 qualified meetings" in job[1]["body"] and len(job[1]["body"].split()) <= 90
@@ -769,40 +780,135 @@ def test_company_and_first_names_read_naturally(env):
     assert l5_copy.clean_first_name("TVN") == "TVN" and l5_copy.clean_first_name("JORDAN") == "Jordan"
 
 
-def test_email_one_names_three_hiring_companies_in_the_market(env):
+def test_email_one_names_three_companies_that_fit_this_prospect(env):
+    """Q62: Jev 1.14 judges each hiring company against what the prospect sells; without enough fits there is
+    no list, and the draft is not written."""
     from gtm import markets
     from gtm.sources.blitz import BlitzClient
 
     class JobsSession(BlitzSession):
         def post(self, url, json=None, timeout=None):
-            names = ["Plant One", "Plant Two", "Plant Three", "Plant Four", "Halden Robotics", "Rival Robotics"]
-            jobs = [{"title": "Controls Engineer", "url": f"https://jobs.example/{i}", "date_posted": "2026-11-1" + str(i),
-                     "company_name": n, "company_linkedin_url": None} for i, n in enumerate(names)]
+            names = [f"Plant {i}" for i in range(12)] + ["Gene Lab", "Halden Robotics", "Rival Robotics"]
+            jobs = [{"title": "Senior Controls Engineer II", "url": f"https://jobs.example/{i}", "date_posted": "2026-11-10",
+                     "company_name": n, "company_linkedin_url": None, "ai_summary": "Runs the line"} for i, n in enumerate(names)]
             return _Resp({"results": jobs, "cursor": None, "fair_usage": {}})
+
+    class FitJev:
+        def __init__(self, fits):
+            self.fits, self.states = fits, []
+
+        def decide(self, state, questions):
+            self.states.append(state)
+            ok = {k: v["company"].startswith("Plant") and int(v["company"].split()[1]) < self.fits
+                  for k, v in state["possible_buyers"].items()}
+            return SimpleNamespace(answers={k: {"noul": 0.9 if ok[k] else 0.1} for k in questions})
 
     cfg = load_client(QW)
     conn = db.connect()
     prospect = _account(conn, QW, "Halden Robotics", "https://halden.example", ["robotics_automation_us"], status="tier_1")
     _account(conn, QW, "Rival Robotics", "https://rival.example", ["robotics_automation_us"], status="tier_3")   # another vendor
     conn.commit()
-    out = markets.refresh(cfg, conn, client=BlitzClient(api_key="k", session=JobsSession([], {})))
-    assert out["robotics_automation_us"] == 6
+    markets.refresh(cfg, conn, client=BlitzClient(api_key="k", session=JobsSession([], {})))
     assert markets.refresh(cfg, conn, client=None)["robotics_automation_us"] == "fresh"        # weekly, not every run
     account = dict(conn.execute("SELECT * FROM accounts WHERE id=?", (prospect,)).fetchone())
-    m = markets.pick(cfg, conn, account)
-    assert len(m["names"]) == 3 and not {"Halden Robotics", "Rival Robotics"} & set(m["names"])
+    jev = FitJev(12)
+    m = markets.pick_fit(cfg, conn, account, jev)
+    asked = {b["company"] for s in jev.states for b in s["possible_buyers"].values()}
+    assert not {"Halden Robotics", "Rival Robotics"} & asked and "Gene Lab" in asked           # never a vendor or itself
+    assert len(m["names"]) == 3 and all(n.startswith("Plant") and n.endswith("(controls engineer)") for n in m["names"])
+    assert len(m["list"]) >= 10                                              # the list email 1 offers exists
+    assert markets.pick_fit(cfg, conn, account, FitJev(9)) is None           # 9 fits: no list of 10, no email
+
     seq = l5_copy.load_sequence(cfg)
-    facts = {"job_title": {"value": "account executive"},
-             "market": {"names": m["names"], "role": m["role"], "value": "x"}}
+    facts = {"job_title": {"value": "account executive"}, "market": {"names": m["names"], "role": m["role"], "value": "x"}}
     _, steps = l5_copy.render(seq, "en", "sales_job_ad", "outbound", facts, {"id": 1, "first_name": "Dana"},
                               {"name": "Halden Robotics"}, {"first_name": "Sam"}, "Notice.")
     body = steps[0]["body"]
-    assert f"Three companies in your market are hiring automation and controls engineers this month: {markets.join_names(m['names'])}." in body
-    assert "I have seven more like these, each with the job posting behind it. Want the list?" in body
-    assert len(body.replace("Notice.", "").split()) <= 90 and "12 qualified meetings" in steps[1]["body"]
-    _, plain = l5_copy.render(seq, "en", "generic", "outbound", {}, {"id": 1, "first_name": "Dana"},
-                              {"name": "Halden Robotics"}, {"first_name": "Sam"}, "Notice.")
-    assert "Shall I send you 10 companies" in plain[0]["body"] and "  " not in plain[0]["body"].split("\n")[2]
+    assert f"{markets.join_names(m['names'])} are all hiring right now." in body
+    assert "a good customer for Halden Robotics?" in body and "your account executive opening" in body
+    assert "full list of 10" in body and len(body.replace("Notice.", "").split()) <= 90
+    assert "12 qualified meetings" in steps[1]["body"]
+
+
+def test_the_notice_names_the_finder_that_supplied_the_email(env):
+    rules = l5_copy.load_rules(load_client(QW))
+    assert "via LinkedIn and BlitzAPI." in l5_copy.notice_for(rules, "en", {"email_source": "BlitzAPI + MillionVerifier"})
+    assert "via LinkedIn and FullEnrich." in l5_copy.notice_for(rules, "en", {"email_source": "FullEnrich"})
+    assert "{" not in l5_copy.notice_for(rules, "en", {"email_source": None})
+    assert l5_copy.clean_company("The Aerospace Corporation", ["corporation"]) == "The Aerospace Corporation"
+
+
+def test_requeue_rewrites_only_leads_not_emailed_and_parks_those_without_a_list(env, monkeypatch):
+    from gtm.layers import l6_send
+    cfg = load_client(QW)
+    conn = db.connect()
+    conn.execute("INSERT INTO campaigns(client, region, smartlead_id, name, timezone, status, created_at)"
+                 " VALUES (?,?,?,?,?,?,?)", (QW, "us", 7, "QW | US", "America/Chicago", "PAUSED", db.now_iso()))
+    ids = {}
+    for i, name in enumerate(["Queued", "Nolist", "Running"], start=1):
+        acc = _account(conn, QW, name, f"https://{name.lower()}.example", ["robotics_automation_us"], status="tier_1")
+        ids[name] = conn.execute("INSERT INTO contacts(client, account_id, person_id, full_name, first_name, email, status,"
+                                 " data_source, created_at, updated_at) VALUES (?,?,?,?,?,?,?,'test',?,?)",
+                                 (QW, acc, str(i), name, name, f"a@{name.lower()}.example", "ready", db.now_iso(), db.now_iso())).lastrowid
+        d = conn.execute("INSERT INTO drafts(client, contact_id, language, hook, process, subject, steps_json, facts_json,"
+                         " status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                         (QW, ids[name], "en", "generic", "outbound", "old", json.dumps([{"day": 0, "body": "old"}]), "{}",
+                          "approved", db.now_iso(), db.now_iso())).lastrowid
+        conn.execute("INSERT INTO outbound(contact_id, client, account_id, draft_id, campaign_id, status, pushed_at)"
+                     " VALUES (?,?,?,?,1,'pushed',?)", (ids[name], QW, acc, d, db.now_iso()))
+    conn.commit()
+
+    class SL:
+        def __init__(self):
+            self.updated, self.paused, self.resumed = {}, [], []
+
+        def emailed_addresses(self, cid):
+            return {"a@running.example"}
+
+        def resume_lead(self, cid, lead_id):
+            self.resumed.append(lead_id)
+
+        def leads(self, cid, **kw):
+            st = {"Queued": "STARTED", "Nolist": "STARTED", "Running": "INPROGRESS", "Other": "COMPLETED"}
+            return [{"status": st[n], "lead": {"id": i, "email": f"a@{n.lower()}.example", "first_name": n}} for n, i in ids.items()]
+
+        def update_lead(self, cid, lead_id, lead):
+            self.updated[lead_id] = lead["custom_fields"]["tmj_subject"]
+
+        def pause_lead(self, cid, lead_id):
+            self.paused.append(lead_id)
+
+    def fake_draft(cfg, conn, jev=None, redo=False, contact_ids=None, **kw):
+        status = "rejected" if contact_ids == [ids["Nolist"]] and "Other" not in ids else "approved"
+        conn.execute("UPDATE drafts SET subject='new', status=? WHERE contact_id=?", (status, contact_ids[0]))
+
+    monkeypatch.setattr(l5_copy, "draft", fake_draft)
+    monkeypatch.setattr(l5_copy, "auto_approve", lambda *a: None)
+    sl, parked = SL(), ids["Nolist"]
+    assert l6_send.requeue(cfg, conn, sl=sl) == {"queued": 2, "updated": 0, "parked": 0} and not sl.updated      # dry run
+    assert l6_send.requeue(cfg, conn, sl=sl, live=True) == {"queued": 2, "updated": 1, "parked": 1}
+    assert sl.updated == {ids["Queued"]: "new"} and sl.paused == [ids["Nolist"]]
+    assert conn.execute("SELECT subject FROM drafts WHERE contact_id=?", (ids["Running"],)).fetchone()[0] == "old"
+    ids["Other"] = -1                                                        # next week the parked one has a list
+    assert l6_send.requeue(cfg, conn, sl=sl, live=True)["updated"] == 2 and sl.resumed == [parked]
+
+
+def test_mailbox_ceilings_are_only_ever_lowered_and_only_on_own_domains(env):
+    from gtm.layers import l6_send
+    calls = []
+
+    class SL:
+        def email_accounts(self):
+            return [{"id": 1, "from_email": "a@getquailworks.com", "message_per_day": 15},
+                    {"id": 2, "from_email": "b@getquailworks.com", "message_per_day": 5},
+                    {"id": 3, "from_email": "c@getmarblejar.com", "message_per_day": 25}]
+
+        def set_mailbox_limit(self, i, n):
+            calls.append((i, n))
+
+    cfg = load_client(QW)
+    assert l6_send.cap_mailboxes(cfg, l6_send.load_sending(cfg), SL()) == ["a@getquailworks.com"]
+    assert calls == [(1, 10)]
 
 
 def test_the_new_client_template_loads_and_can_never_send():

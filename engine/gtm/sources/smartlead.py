@@ -110,6 +110,29 @@ class SmartleadClient:
         return data if isinstance(data, list) else data.get("data", data.get("email_accounts", []))
 
     # leads
+    def set_mailbox_limit(self, account_id: int, per_day: int) -> dict:
+        return self._req("POST", f"/email-accounts/{account_id}", json={"max_email_per_day": per_day})
+
+    def update_lead(self, campaign_id: int, lead_id: int, lead: dict) -> dict:
+        return self._req("POST", f"/campaigns/{campaign_id}/leads/{lead_id}", json=lead)
+
+    def pause_lead(self, campaign_id: int, lead_id: int) -> dict:
+        return self._req("POST", f"/campaigns/{campaign_id}/leads/{lead_id}/pause")
+
+    def resume_lead(self, campaign_id: int, lead_id: int) -> dict:
+        return self._req("POST", f"/campaigns/{campaign_id}/leads/{lead_id}/resume", json={"resume_lead_with_delay_days": 0})
+
+    def emailed_addresses(self, campaign_id: int) -> set[str]:
+        """Addresses this campaign has sent at least one email to, from Smartlead's own send log."""
+        out, offset = set(), 0
+        while True:
+            page = self._req("GET", f"/campaigns/{campaign_id}/statistics", params={"offset": offset, "limit": 500})
+            rows = page.get("data", []) if isinstance(page, dict) else page
+            out |= {str(r.get("lead_email", "")).lower() for r in rows if r.get("sent_time")}
+            if len(rows) < 500:
+                return out
+            offset += 500
+
     def add_leads(self, campaign_id: int, leads: list[dict]) -> dict:
         if len(leads) > 400:
             raise SmartleadError("At most 400 leads per import.")
