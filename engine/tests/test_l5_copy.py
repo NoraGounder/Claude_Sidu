@@ -10,6 +10,7 @@ from gtm import db
 from gtm.config import REPO_ROOT, load_client
 from gtm.layers import l5_copy
 from gtm.sources.jev import JevClient
+from conftest import engine_defaults
 
 CLIENT = "the-marble-jar"
 
@@ -46,6 +47,7 @@ class StubJev:
 def env(tmp_path, monkeypatch):
     clients = tmp_path / "clients"
     shutil.copytree(REPO_ROOT / "clients" / CLIENT, clients / CLIENT, ignore=shutil.ignore_patterns("private"))
+    engine_defaults(clients / CLIENT)
     monkeypatch.setenv("GTM_CLIENTS_DIR", str(clients))
     monkeypatch.setenv("GTM_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("OPENROUTER_API_KEY", "proxy-injected")
@@ -251,3 +253,17 @@ def test_title_cleanup_and_honorifics():
     assert clean_title("Medewerker CommerciÃ«le Binnendienst") == "medewerker commerciële binnendienst"
     assert clean_first_name("Ing. Jan") == "Jan" and clean_first_name("Ir Anna") == "Anna"
     assert clean_first_name("Dr") == "Dr"            # nothing left after the honorific: keep as is
+
+
+def test_quoted_vacancy_must_fit_the_message_when_the_client_says_so(env):
+    """The Marble Jar D39: a bookkeeper or a title with glued text is never quoted in an email about orders."""
+    seq = {"quote_title_only": "binnendienst|order", "quote_title_never": "project|vanaf|[€→]"}
+    conn = db.connect()
+    acc = _setup(conn, titles=["Administratief Medewerker Crediteuren", "Medewerker Binnendienst Vanaf €",
+                               "Medewerker Binnendienst"])
+    account = dict(conn.execute("SELECT * FROM accounts WHERE id=?", (acc,)).fetchone())
+    for title in ("Administratief Medewerker Crediteuren", "Medewerker Binnendienst Vanaf €", "Medewerker Binnendienst"):
+        conn.execute("INSERT INTO evidence(account_id, layer, signal, label, url, quote, found_at) VALUES (?,?,?,?,?,?,?)",
+                     (acc, "L2", "admin_job_ad", f"job title: {title}", "u", title, "t"))
+    assert l5_copy.facts_for(conn, account, seq)["job_title"]["raw"] == "Medewerker Binnendienst"
+    assert l5_copy.facts_for(conn, account, {})["job_title"]["raw"] == "Administratief Medewerker Crediteuren"

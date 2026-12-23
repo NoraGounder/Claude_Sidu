@@ -10,7 +10,8 @@ import yaml
 # config as the engine's default behaviour take them out again; test_quailworks.py checks they are set.
 LAUNCH_SAFEGUARDS = {"gate.yaml": ["verify_statuses"],
                      "sending.yaml": ["min_warmup_days", "min_warmup_reputation", "send_order", "require_backup",
-                                      "mailbox_health"],
+                                      "mailbox_health", "hold_industries", "persona_order"],     # TMJ D32, D39
+                     "templates/sequence.yaml": ["quote_title_only", "quote_title_never"],         # TMJ D39
                      "scoring.yaml": ["enrichment_policy.email_first",          # TMJ D33
                                       "enrichment_policy.people_first"]}        # TMJ D36
 

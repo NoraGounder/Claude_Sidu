@@ -17,6 +17,11 @@ named_facts:
   erp: {signal: erp_mention, labels: [AFAS, Exact, Microsoft Dynamics, SAP, Twinfield, Unit4]}
   admin_hiring: {signal: admin_job_ad, qa: "An open administrative vacancy at the company (careers page or job posting)"}
 
+# Only quote a vacancy that plausibly includes order entry (D39). v1 quoted a bookkeeper, a payroll clerk and
+# a title with a salary fragment glued on; those openings now fall back to the next supported hook.
+quote_title_only: "order|binnendienst|verkoop|sales|customer service|klantenservice|commercieel|logisti|export|import|transport|expeditie|back ?office|supply chain|administrati(ef|ve) medewerker"
+quote_title_never: "financ|boekhoud|salaris|\\bhr\\b|crediteur|debiteur|factur|billing|account|project|management|wmo|bvba|vacanc|vacature|\\bjobs?\\b|vanaf|uitgelicht|[€→]"
+
 # LinkedIn names with taglines: "Acme | Logistics for ..." -> "Acme" (audit M4).
 company_name_cut: [" | ", " – ", " - "]
 
@@ -30,10 +35,10 @@ signoffs:
   nl: ["Groet,", "Groeten,", "Hartelijke groet,"]
   en: ["Best,", "Kind regards,"]
 
-# Copy v2 (2026-12-14, decisions.md D36). v1 results, 100 people: all 4 replies came on email 1, emails 2-4 got
-# none from 88, and every reply came from the orders version (2 of 28) against 0 of 74 for invoices. So v2 is
-# orders only (one process: no Jev question), a lighter ask in email 1 (is this a problem, yes or no) instead of
-# a 30-minute call, and three short follow-ups. Same claims as v1: no integrations, timelines, prices or free work.
+# Copy v2 (2026-12-14, decisions.md D36, reply counts corrected in D39). v1 gave 1 real reply from 102 people, too
+# few to compare versions. v2 is one message (orders; no Jev question), a lighter ask in email 1 (is this a problem,
+# yes or no) instead of a 30-minute call, and three short follow-ups. Same claims: no integrations, timelines,
+# prices or free work.
 process:
   orders:
     description: "Incoming orders (email or PDF) retyped into the company's system"

@@ -28,6 +28,14 @@ settings:
 # Launch plan: only these tiers are uploaded. Add tier_3 once Tier 1-2 results prove the message.
 send_tiers: [tier_1, tier_2, tier_3]   # tier_3 added 2026-12-14 (D36, Sidarth: "Go build v2")
 
+# January test (D39): the message is about retyping orders, so sectors that work from projects, not from a
+# stream of orders, are held, and operations and owners are emailed before finance.
+hold_industries: [Construction, Building Construction, Civil Engineering, Maritime Transportation, Maritime,
+                  Shipbuilding, Airlines and Aviation, Rail Transportation, Facilities Services,
+                  Renewable Energy Equipment Manufacturing, Renewable Energy Semiconductor Manufacturing,
+                  Defense and Space Manufacturing]
+persona_order: [operations, owner_led, finance]
+
 # A second contact at the same company waits until the first one's sequence is over.
 stagger_days_same_account: 21
 

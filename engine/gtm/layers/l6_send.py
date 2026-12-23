@@ -44,6 +44,14 @@ REPLY_CATEGORIES = {
 NEEDS_HUMAN = {"interested", "question", "referral", "complaint"}
 SUPPRESS = {"unsubscribe", "complaint"}
 
+# A mail server's "could not be delivered" notice arrives as a reply in Smartlead. It is a bounce, not a
+# person: found 2026-12-23, when one had been counted as a "wrong person" reply since 1 December.
+DELIVERY_FAILURE = re.compile(
+    r"kan niet worden bezorgd|niet (?:worden )?(?:afgeleverd|bezorgd)|e-mailadres is niet gevonden|"
+    r"could ?n[o']t be delivered|wasn't delivered|undeliverable|delivery (?:has failed|status notification)|"
+    r"address (?:not found|couldn't be found)|recipient(?:'s)? (?:address )?(?:rejected|not found)|"
+    r"mailbox (?:unavailable|not found)|konnte nicht zugestellt|mailer-daemon", re.I)
+
 
 def load_sending(cfg: ClientConfig) -> dict:
     with (Path(cfg.root) / "sending.yaml").open(encoding="utf-8") as fh:
@@ -160,16 +168,22 @@ def plan_push(cfg: ClientConfig, conn, now: datetime | None = None, sl: Smartlea
     from gtm.layers.l1_discover import sync_exclusions
     sync_exclusions(conn, cfg)          # last check before upload: the do-not-contact list is current
     suppressed = {k: db.suppressed_values(conn, cfg.slug, k) for k in ("email", "domain", "company")}
+    # Optional (sending.yaml): `hold_industries` keeps sectors the current message does not fit out of the
+    # upload; `persona_order` sends to the people closest to the problem first (after the tier).
+    hold_industries = {i.lower() for i in sending.get("hold_industries") or []}
+    persona_rank = {p: n for n, p in enumerate(sending.get("persona_order") or [])}
     # Smartlead sends in upload order. Optional (sending.yaml send_order: best_first): the strongest
     # companies go first (tier, then signal and fit scores), so a small daily volume is spent on them.
     order = ("CASE a.status WHEN 'tier_1' THEN 1 WHEN 'tier_2' THEN 2 ELSE 3 END, s.signal DESC, s.fit DESC, c.rank, c.id"
              if sending.get("send_order") == "best_first" else "c.rank, c.id")
     rows = [dict(r) for r in conn.execute(
         "SELECT d.id AS draft_id, d.subject, d.steps_json, c.*, a.name AS company, a.domain AS account_domain,"
-        " a.country AS account_country, a.status AS account_tier FROM drafts d JOIN contacts c ON c.id=d.contact_id"
+        " a.country AS account_country, a.status AS account_tier, a.industry AS account_industry FROM drafts d JOIN contacts c ON c.id=d.contact_id"
         " JOIN accounts a ON a.id=c.account_id LEFT JOIN l2_scores s ON s.account_id=a.id"
         " WHERE d.client=? AND d.status='approved'"
         f" AND c.id NOT IN (SELECT contact_id FROM outbound) ORDER BY {order}", (cfg.slug,)).fetchall()]
+    if persona_rank:                                  # stable sort: best_first still orders within a persona
+        rows.sort(key=lambda r: (str(r["account_tier"]), persona_rank.get(r["persona"], len(persona_rank))))
     window = (now - timedelta(days=sending["stagger_days_same_account"])).isoformat()
     active_accounts = {r[0] for r in conn.execute(
         "SELECT account_id FROM outbound WHERE client=? AND (pushed_at >= ? OR status='replied')",
@@ -184,6 +198,8 @@ def plan_push(cfg: ClientConfig, conn, now: datetime | None = None, sl: Smartlea
         tiers = sending.get("send_tiers")
         if tiers and r["account_tier"] not in tiers:
             hold(f"tier_not_in_send_plan:{r['account_tier']}"); continue
+        if (r["account_industry"] or "").lower() in hold_industries:
+            hold("industry_held"); continue
         email = (r["email"] or "").lower()
         if email in suppressed["email"] or email.split("@")[-1] in suppressed["domain"] \
                 or (r["account_domain"] or "") in suppressed["domain"] or r["company"].lower() in suppressed["company"]:
@@ -410,6 +426,15 @@ def sync(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, jev: JevCli
             text, when = latest_reply(sl.message_history(camp["smartlead_id"], lead_id))
             if not text or conn.execute("SELECT 1 FROM replies WHERE client=? AND contact_id=? AND received_at IS ?",
                                         (cfg.slug, o["contact_id"], when)).fetchone():
+                continue
+            if DELIVERY_FAILURE.search(text[:600]):
+                conn.execute("INSERT OR IGNORE INTO replies(client, contact_id, received_at, text, category, category_p,"
+                             " model_id, handled, created_at) VALUES (?,?,?,?,'bounce',1.0,'rule',1,?)",
+                             (cfg.slug, o["contact_id"], when, text, db.now_iso()))
+                conn.execute("UPDATE outbound SET status='bounced', smartlead_lead_id=?, last_sync_at=?"
+                             " WHERE contact_id=?", (lead_id, db.now_iso(), o["contact_id"]))
+                db.add_suppression(conn, cfg.slug, "email", o["email"], "bounce notice received as a reply")
+                totals["bounced"] += 1
                 continue
             masked = mask(text, [o["first_name"], o["last_name"], sender.get("first_name"), sender.get("full_name")])
             result: JevResult = jev.decide(

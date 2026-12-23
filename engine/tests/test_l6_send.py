@@ -542,3 +542,37 @@ def test_a_restarted_campaign_is_judged_on_what_is_sent_after_the_restart(env):
     conn.commit()
     l6_send.auto_pause(conn, sl, rule, _judged(conn), totals)
     assert "bounce rate 1/24 emailed" in totals["paused"][0]
+
+
+def test_a_delivery_failure_notice_is_a_bounce_not_a_reply(env):
+    """Found 2026-12-23: a "could not be delivered" notice had been counted as a wrong-person reply."""
+    cfg = load_client(CLIENT)
+    conn = db.connect()
+    _approved(conn, "Groothandel BV", "NL", "Anna", "anna@groothandel.example")
+    sl_stub = StubSmartlead()
+    sl = SmartleadClient(api_key="test-key", session=sl_stub)
+    l6_send.push(cfg, conn, sl=sl)
+    sl_stub.replies = {"anna@groothandel.example": "Uw bericht kan niet worden bezorgd. Het e-mailadres is niet gevonden."}
+    jev_stub = StubJev()
+    t = l6_send.sync(cfg, conn, sl=sl, jev=JevClient(cfg.ai, session=jev_stub))
+    assert t["replies"] == 0 and t["bounced"] == 1 and jev_stub.bodies == []
+    assert "anna@groothandel.example" in db.suppressed_values(conn, CLIENT, "email")
+    assert conn.execute("SELECT status FROM outbound").fetchone()[0] == "bounced"
+
+
+def test_held_industries_and_persona_order(env):
+    path = env / "sending.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data.update({"hold_industries": ["Construction"], "persona_order": ["operations", "finance"]})
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    cfg = load_client(CLIENT)
+    conn = db.connect()
+    _approved(conn, "Bouw BV", "NL", "Anna", "anna@bouw.example")
+    _approved(conn, "Een BV", "NL", "Bram", "bram@een.example")
+    _approved(conn, "Twee BV", "NL", "Cas", "cas@twee.example")
+    conn.execute("UPDATE accounts SET industry='Construction' WHERE name='Bouw BV'")
+    conn.execute("UPDATE contacts SET persona='finance' WHERE first_name='Bram'")
+    conn.execute("UPDATE contacts SET persona='operations' WHERE first_name='Cas'")
+    plan = l6_send.plan_push(cfg, conn)
+    assert [lead["email"] for lead in plan.eligible["nl"]] == ["cas@twee.example", "bram@een.example"]
+    assert plan.held == {"industry_held": 1}

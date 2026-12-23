@@ -159,11 +159,12 @@ them, The Marble Jar's original behaviour applies (`engine/tests/test_quailworks
   checked them with `gate --recheck`)
 - `templates/sequence.yaml`: `hooks.<hook>.needs` / `.description`, `process.<name>.description`
   (one process means no Jev question), `named_facts`, `title_role_words`, `company_suffixes`,
-  `banned_phrases`, `cta` and `hooks.<hook>.cta` (the ask after the opening, `{cta}` in a step)
+  `quote_title_only` / `quote_title_never` (which vacancy titles may be quoted), `banned_phrases`, `cta` and `hooks.<hook>.cta` (the ask after the opening, `{cta}` in a step)
 - `templates/replies.yaml`: `call_prep` (the meeting brief's call questions)
 - `client.yaml`: `crm.hubspot_token_env` (each client's own HubSpot portal)
 - `sending.yaml`: `mailbox_domains` (the client's own sending domains; one domain, one client),
-  `send_order: best_first` (upload the strongest companies first),
+  `send_order: best_first` (upload the strongest companies first), `hold_industries` (sectors kept out of the
+  upload), `persona_order` (which persona goes first within a tier),
   `min_warmup_days` / `min_warmup_reputation` (mailboxes join a campaign only when warm; every upload
   links newly ready ones), `spread_daily_cap` (the per-mailbox cap is kept by the campaign total), `auto_pause` `count: emailed` /
   `scope: client` (bounce rate over the people actually emailed, all the client's campaigns together, judged from the

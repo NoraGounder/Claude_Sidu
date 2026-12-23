@@ -200,7 +200,7 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
 
 ## Copy v2 and a bigger list (2026-12-14, Sidarth: "Go build v2")
 
-- **D36. Orders only, a lighter ask, more companies.** First batch (100 people, 25 Nov to 14 Dec): 4 replies, all
+- **D36. Orders only, a lighter ask, more companies.** (Reply counts corrected in D39.) First batch (100 people, 25 Nov to 14 Dec): 4 replies, all
   on email 1 (1 referral, 1 wrong person, 2 out of office), 0 meetings. Every reply came from the orders version
   (2 of 28 people) and the operations persona; the invoices version gave 0 of 74, and emails 2-4 gave 0 of 88.
   A 1% useful-reply rate is normal for cold email, so the main limit was list size (102 companies), then the
@@ -233,6 +233,31 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   arrives: add the domain to `sending.yaml` `mailbox_domains`, warm-up at 15, link it only when warm
   (`min_warmup_days`, 95%+). Capacity is not the bottleneck: the January test (D36) is. Change if: the
   replacement costs more than about $15 a month extra (then cancel marblejarhub.com and stay on one domain).
+
+## Pipeline audit (2026-12-23, Sidarth: "do a complete audit and optimize")
+
+- **D39. What the first batch really showed, and what changes.** Corrects D36: the reply texts show 1 real reply
+  (the referral), 1 delivery failure that had been filed as "wrong person", and 3 out-of-office. So 1 human reply
+  from 102 people, 1 bounce, 0 meetings. "Orders beat invoices" rested on one person and is not evidence; orders
+  stays as the single message because one message is testable, not because it won.
+  Reading: 320 emails is less than the 360 to 500 per meeting that agencies publish (their own figures), so no
+  meeting yet is not proof of failure, but nothing shows it works either. Weak points, in order: no proof in the
+  email or on the client's website (which leads with other services); little volume; two thirds of openings generic;
+  inbox placement at Microsoft (most recipients) never measured; mailbox connections that fail unnoticed.
+  The data tools are not a weak point (about $0.17 per usable contact).
+  Changed now:
+  - a delivery-failure notice counts as a bounce and is suppressed, never as a reply (`l6_send.py`);
+  - a vacancy is quoted only when the role plausibly includes order entry (`quote_title_only`, `quote_title_never`);
+  - project and construction sectors are held, operations go before owners and finance (`hold_industries`,
+    `persona_order`): 274 companies ready for January, 69 of them Tier 1-2;
+  - the campaign is paused in Smartlead. D27's holiday pause had been recorded but never applied: 55 follow-ups
+    went out on 21 and 22 December.
+  Tools: keep Smartlead (its API starts at Pro, $94; Instantly has an API from $47, but moving six mailboxes and
+  two offers mid-test costs more than it saves), BlitzAPI, MillionVerifier and Jev. FullEnrich is only a fallback now:
+  no monthly renewal. No new tool is bought before a placement test shows a need.
+  Stop rule: after 100 new people on v2 with no interested reply, stop emailing and change the offer. No meeting by
+  the end of January: stop the paid tools for this client until the offer has proof.
+  Change if: the placement test shows spam at Microsoft (then fix delivery before sending anything).
 
 ## Needed from Mithun (only what we cannot do for him)
 

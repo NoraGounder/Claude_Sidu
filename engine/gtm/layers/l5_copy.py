@@ -226,8 +226,15 @@ def facts_for(conn, account: dict, seq: dict | None = None, rules: SignalRules =
             m = re.search(r"\(posted [\d-]*,\s*([^)]+)\)$", e["quote"] or "")
             if m:
                 places |= {w.lower() for w in re.findall(r"[\w'-]+", m.group(1))}
-        exact = next((t for t in jev_titles + rule_titles
-                      if t in titles and usable_title(clean_title(t, extra, places), extra)), None)
+        # Optional (sequence.yaml): quote a vacancy only when it fits the message (`quote_title_only`) and
+        # never when it matches `quote_title_never` (other work, or text glued to the title).
+        only, never = _extra(seq.get("quote_title_only")), _extra(seq.get("quote_title_never"))
+
+        def fits(raw: str) -> bool:
+            title = clean_title(raw, extra, places)
+            return (usable_title(title, extra) and not (only and not only.search(title))
+                    and not (never and never.search(title)))
+        exact = next((t for t in jev_titles + rule_titles if t in titles and fits(t)), None)
         if exact:
             facts["job_title"] = {"value": clean_title(exact, extra, places), "raw": exact, "source": careers}
     if "job_title" in facts and seq.get("job_title_qa"):
