@@ -571,6 +571,7 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   The 12-meeting promise moved to email 2, the founder's background to email 3. Applied to the 95 people
   not yet emailed; people mid-sequence keep their thread. No A/B: about 50 a side cannot be read.
   Would change: no human reply in the next 100 people emailed (then change who we write to, not the words).
+- **Q61 (2026-12-23) Holiday pause.** Sidarth approved "Pause until 4 Jan": the QW US, UK and REFERRALS campaigns are paused from 23 Dec. A scheduled task restarts them on Mon 4 Jan 2027 at 15:10 Warsaw time, after a backup, a sync and a bounce check (under 3%, no complaints). The daily run keeps syncing replies during the pause. The 29 Dec review moves to 8 Jan. Would change: a reply that needs a follow-up before then.
 
 ## Needed from the user (only what we cannot do ourselves)
 
