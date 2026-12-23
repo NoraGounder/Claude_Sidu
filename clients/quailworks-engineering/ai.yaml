@@ -18,6 +18,9 @@ thresholds:
   job_title: 0.70        # count a job title as a mechanical design role (design_job_ad)
   job_evidence: 0.60     # a word match on a careers page is an open design role in the UK or US
   unsupported_claim: 0.50   # Layer 5: flag a draft when an unsupported claim is more likely than not
+# Jev also reads the company's own description from Layer 1, so a company whose website cannot be read is not
+# judged on its name alone (decisions.md E33).
+company_description: true
 max_titles_per_request: 15
 max_evidence_per_request: 12
 workers: 4
@@ -27,8 +30,10 @@ not_a_buyer:
   instructions: >-
     Is this organisation clearly NOT a company that could buy outside mechanical design engineering
     (a contract design engineer, or a fixed-price design package) for physical products it designs
-    itself? Not a buyer: engineering consultancies, design agencies, engineering staffing and
-    recruiting firms (they sell the same service as the seller, see seller_context), software-only
+    itself? Not a buyer: engineering consultancies, product development and design agencies, engineering
+    staffing and recruiting firms (they sell the same service as the seller, see seller_context),
+    electrical contractors and control-panel builders, student racing teams (Formula Student, Formula SAE,
+    eco-marathon), companies that have closed down, software-only
     companies, distributors, resellers and dealerships, repair and maintenance shops, race circuits
     and event organisers, airlines that only operate aircraft, media, associations, non-profits,
     schools, universities and government bodies. Companies that design and build their own vehicles,

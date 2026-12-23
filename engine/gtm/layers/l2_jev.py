@@ -66,6 +66,12 @@ def price_key(cfg: ClientConfig) -> str:
     return f"openrouter:{cfg.ai['model']}:request"
 
 
+def company_about(raw_json: str | None) -> str:
+    """The company's public description in its BlitzAPI record (company-level text, no personal data)."""
+    record = (json.loads(raw_json or "{}") or {}).get("blitzapi") or {}
+    return " ".join(str(record.get("about") or "").split())[:900]
+
+
 def _has_new_titles(conn, account_id: int, titles: list[str], cap: int) -> bool:
     """True when the account lists a job title Jev has not judged yet (e.g. a posting stored since)."""
     row = conn.execute("SELECT titles_json FROM jev_decisions WHERE account_id=?", (account_id,)).fetchone()
@@ -81,10 +87,10 @@ def plan(cfg: ClientConfig, conn, limit: int | None = None, redo: bool = False,
     done = "" if (redo or new_titles) else " AND a.id NOT IN (SELECT account_id FROM jev_decisions)"
     rows = conn.execute(
         "SELECT a.id, a.name, a.industry, a.country, a.employee_range, s.home_title, s.home_excerpt,"
-        " s.job_titles FROM accounts a JOIN l2_scores s ON s.account_id=a.id"
+        " s.job_titles, a.raw_json FROM accounts a JOIN l2_scores s ON s.account_id=a.id"
         f" WHERE a.client=? AND a.status IN ('tier_1','tier_2','tier_3'){done} ORDER BY a.id",
         (cfg.slug,)).fetchall()
-    items = [dict(r) | {"job_titles": json.loads(r["job_titles"])} for r in rows]
+    items = [dict(r) | {"job_titles": json.loads(r["job_titles"]), "about": company_about(r["raw_json"])} for r in rows]
     if new_titles and not redo:
         cap = cfg.ai.get("max_titles_per_request", 15)
         decided = {r[0] for r in conn.execute("SELECT account_id FROM jev_decisions")}
@@ -116,6 +122,10 @@ def build_request(cfg: ClientConfig, item: dict,
         "website_excerpt": (item["home_excerpt"] or "")[:1200],
         "open_job_titles": titles,
     }
+    # Optional (ai.yaml company_description: true): the company's own description from Layer 1. About one site
+    # in eight cannot be read, and without it Jev judges those companies on their name alone.
+    if cfg.ai.get("company_description") and item.get("about"):
+        state["company_description"] = item["about"]
     seller = brain.jev_context(cfg, "account")
     if seller:
         state["seller_context"] = seller

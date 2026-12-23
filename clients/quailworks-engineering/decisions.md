@@ -269,6 +269,59 @@ first send.
   The restart recorded the counts so far (UK 9 emailed, 2 bounced; US 16 emailed, 0 bounced); the bounce check now
   judges only what is sent from here, pooled across both campaigns, once 20 more people are emailed.
 
+- **E31. Audit: why there are no meetings yet, and who we write to next (2026-12-23, the user: "do a complete audit
+  and optimize").** *What happened:* 29 people emailed between 30 November and 23 December, 92 emails, 2 bounces, one
+  out-of-office, no human reply. *What that proves:* very little about the message. At the published averages for cold
+  email (about 2-3.4% of people reply at all, roughly 0.6-1.5% with interest) 27 delivered contacts produce no reply
+  40-55% of the time. The real problem is arithmetic and aim: about 6 emails a day against a cap of 15, 843 companies
+  parked in Tier 3 because only an open job ad could reach Tier 1, half the emailed companies in robotics while the
+  experience line spoke only of race cars, and three or four companies that could never buy.
+  *Decided:* (1) **Contract design roles are the strongest signal** (`contract_design_ad`, 40 points): a company
+  advertising a contract or temporary mechanical design role is already paying for outside help. BlitzAPI's
+  employment-type filter finds them on the flat plan: about 25 companies in 60 days, UK and US, of which a handful
+  fit the profile. Few, but they go first.
+  (2) **A clear fit is enough for Tier 2** (`tier_2_fit_only`: fit 90, no export-control signal, Jev at least 1.25 of
+  2): vehicle and motorsport companies rarely advertise jobs, and they are where the track record is strongest.
+  (3) Product development agencies, electrical contractors and student racing teams are not buyers; systems,
+  controls and instrumentation managers are not contacts. Would change: the first 100 people on the new list with no
+  interested reply (then drop the fit-only group and keep only contract and job-ad signals).
+
+- **E32. Copy, version 3 (2026-12-23).** Email 1 no longer opens like a recruiter ("your ... opening") or offers a
+  PDF. It says what the company can hand over, adds the one experience line that matches its product (vehicles,
+  aircraft and space, or machines; Jev 1.14 picks), and asks one question about real work: "Is there a part at ...
+  waiting for a designer right now?" The checklist and the free drawing mark-up move to email 3; email 4 asks who
+  else to talk to. Every email is signed with the full name and company, and every follow-up now carries an opt-out
+  and the postal address (US CAN-SPAM asks for both in each message; the old follow-ups had neither). "Two Sprints a
+  month, on the 1st and the 15th" is out of the emails until the month's capacity is confirmed. People already emailed finish the
+  old sequence. The opening for companies without a visible signal speaks about teams in general: Jev flagged 42 of 43
+  drafts of the first wording ("When ... has more parts to release than designers") as a claim we cannot support, and
+  none of the final one. Would change: replies to the question that show it is unclear, or 100 people without one.
+
+- **E33. Jev reads the company's own description; the new list and the first wave (2026-12-23).** The websites
+  of 177 of the 703 companies re-read today could not be read (most refuse automated visits), and Jev had been judging those on their name alone: about 15
+  student racing teams and an events company reached Tier 2 on the first try. The description was already in the
+  BlitzAPI record we had paid for (702 of 707 companies have one). With it (`ai.yaml company_description`) the
+  student teams score 0.86-0.94 as "not a buyer" and the real race teams stay. We still do not work around sites
+  that refuse visits. *Result:* 134 companies in Tier 1-2 (66 before), 89 of them never contacted, mostly vehicle
+  makers and race teams. *First wave:* 60 of those, vehicles, motorsport and machines, because contacts older than 45
+  days have to be checked again and January can send to about 60-100 people. 65 work emails at a cost of $1.22;
+  after every check 50 people are ready to upload (28 UK, 22 US), second contacts from November included, all with
+  the new copy. Nothing is uploaded: that waits for the founder's OK. UK aerospace and space wait for the
+  second wave, and defence companies stay out (E24). Would change: a vehicle wave of 100 people without an
+  interested reply.
+
+- **E34. Pace, pause and tools (2026-12-23).** *Pace:* the new-leads-a-day setting (UK 1, US 2) was fixed when the
+  campaigns were created with 11 UK leads. The new list is mostly British, so UK goes to 2 and US to 1 at the
+  restart (12 emails a day), then 30 a day once 20 more people have been emailed with bounces under 2%
+  (`limits.yaml`, unchanged ramp). *Holidays:* recommended to pause both campaigns until Monday 4 January, like the other
+  offers; 13 people are still in the old sequence. *Tools:* nothing in the stack explains the missing replies, so
+  nothing is replaced. The one poor buy is BlitzAPI's flat plan: about 5,000 of 200,000 records used this month
+  across all offers (2.5%) for $99. The same data pay-as-you-go is $0.001 a record (quailworks Q43-Q44), about $5-10
+  a month. *Still missing:* an inbox-placement test (warm-up scores of 95-100% are not proof of placement), and a
+  website behind quailworks.work and quailworks.dev, which show nothing when a prospect types them in; the GTM
+  domains forward to quailworks.co. Would change: a placement test showing spam (then stop and fix before any
+  volume).
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page

@@ -44,6 +44,16 @@ def test_postings_become_evidence_and_jev_sources(tmp_path, monkeypatch):
     l1_hiring.fetch_postings(cfg, conn, 50, client=stub)
     assert len(l1_hiring.posted_jobs(conn, acc)) == 1
 
+    # Optional second read (hiring.yaml postings.contract_types): contract jobs are stored under their own signal.
+    conf = l1_hiring.load_config(cfg)
+    monkeypatch.setattr(l1_hiring, "load_config",
+                        lambda c: conf | {"postings": {"contract_types": ["CONTRACTOR"], "contract_last_days": 60}})
+    assert l1_hiring.posted_jobs(conn, acc, contract_only=True) == {}
+    r = l1_hiring.fetch_postings(cfg, conn, 50, client=stub)
+    assert r["accounts"] == 1 and stub.calls[-1][0]["employment_type"] == {"include": ["CONTRACTOR"]}
+    assert "employment_type" not in stub.calls[-2][0]
+    assert l1_hiring.posted_jobs(conn, acc, contract_only=True) == {"Administratief medewerker": "https://jobs.example/1"}
+
     site = SiteCrawl(home=Page(url="https://groothandel.example", status=200), posted=l1_hiring.posted_jobs(conn, acc))
     ev = l2_prefilter.jev_evidence(cfg, site, {"titles": {"Administratief medewerker": 0.95}})
     assert ev and ev[0].url == "https://jobs.example/1"

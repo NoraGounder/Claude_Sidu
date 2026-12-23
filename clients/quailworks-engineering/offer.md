@@ -60,7 +60,7 @@ The bottom of the equation is where we win: fast, and nearly no work for their t
 
 | Step | Offer | Price | Role |
 |---|---|---|---|
-| Lead magnet (cold email) | **The 40-Point Release Check**: the checklist we run on every drawing before it reaches a supplier (`assets/40-point-release-check.md`) | free, no call | Shows how we work, reveals the release backlog |
+| Lead magnet (email 3 since E32) | **The 40-Point Release Check**: the checklist we run on every drawing before it reaches a supplier (`assets/40-point-release-check.md`) | free, no call | Shows how we work, reveals the release backlog |
 | Attraction (after a reply) | **Free Drawing Check**: one of their released drawings marked up within 48 hours, under NDA | free | Proof on their own work: perceived likelihood |
 | **Core** | **The First-Part Sprint**: one part or sub-assembly, from spec to a supplier-ready released drawing, in their CAD and to their standard, in 10 working days | fixed: **£4,500 / $6,000** (part or simple assembly, up to ~5 parts); **£8,500 / $11,500** (sub-assembly, up to ~15 parts); larger quoted | The first purchase: small, fast, risk-free |
 | Continuity | **Embedded Design Engineer**: a named design engineer on their programme, in their systems | **£600 / $850 a day**, invoiced monthly, month to month, one week's notice | Recurring revenue; the Sprint fee is credited in full if they continue within 30 days |
@@ -98,7 +98,8 @@ first purchases by even 25% pays for several claims. Would change: two claims in
 ## 7. Scarcity and urgency (both real)
 
 - **Scarcity:** two First-Part Sprints start each month, so each gets a lead engineer's full attention. That is
-  our real capacity today; it rises only when vetted engineers join (E13).
+  our real capacity today; it rises only when vetted engineers join (E13). Since E32 it is not stated in emails:
+  confirm the month's capacity first, then say it on the call.
 - **Urgency:** Sprints start on the 1st and the 15th; a slot closes five working days before its start date.
   Motorsport and pre-season builds get a seasonal name in autumn and winter (below).
 

@@ -39,6 +39,10 @@ Drafts stay previews until `private/sender.yaml` exists and consent is granted; 
   Up to 2 contacts per company, one at a time; companies Quailworks GTM emailed in the last 90 days wait (E12).
 - **Ramp:** week 1: 5 a day per mailbox (15 a day); week 2: 10 (30); week 3 on: 15 (45). Monday to Thursday,
   each step only with bounces under 2% and no complaints.
+- **What this market can give (2026-12-23 audit, E31):** at 15 emails a day and 4 emails a person, about 60 new
+  people a month. At the usual 1-2% positive replies that is about one interested reply a month. The whole reachable
+  list is a few hundred people, so volume alone will not fill a pipeline: contract roles go first, and the warm
+  list (E10) runs beside it.
 - **Second touch:** LinkedIn connection request to Tier 1 contacts the day after email 1, by hand.
 - **Replies:** answered within one working hour (`templates/replies.yaml`), the profile sent the same day;
   then `sync` and `handoff` for briefs and outcomes.
@@ -46,7 +50,8 @@ Drafts stay previews until `private/sender.yaml` exists and consent is granted; 
 ## Every week
 
 ```bash
-python -m gtm --client quailworks-engineering discover-hiring --postings
+python -m gtm --client quailworks-engineering discover-hiring --postings   # also reads contract and temporary design roles (E31)
+python -m gtm --client quailworks-engineering discover-hiring              # includes the six contract_* searches
 python -m gtm --client quailworks-engineering prefilter --rescore
 python -m gtm --client quailworks-engineering jev --new-titles
 python -m gtm --client quailworks-engineering contacts

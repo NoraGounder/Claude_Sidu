@@ -28,6 +28,9 @@ fit:
   jev_lookalike: 20
 
 signals:
+  # A mechanical design role advertised as contract or temporary work: they are already paying for outside design
+  # help (E31). Comes on top of design_job_ad, so these companies are uploaded first.
+  contract_design_ad: 40
   design_job_ad: 35        # hiring a mechanical design engineer: budget for the work and a gap now (E5)
   multiple_design_ads: 15  # two or more design roles open at once
   cad_platform: 10         # CATIA, NX or Creo named in a job ad: the founder can work in their CAD from day one
@@ -110,9 +113,12 @@ job_boards: {countries: [GB, US]}
 case_sensitive_signals: [subsidiary_of_large_group]
 
 tiers:
-  # A UK company in range with a working site scores 75-100 on fit alone, so Tier 1 and 2 need a signal.
+  # Tier 1 needs a signal. Since E31 a clear fit is enough for Tier 2: the companies closest to the founder's
+  # track record (vehicles, motorsport) rarely advertise, and 843 companies sat unused in Tier 3.
   tier_1: {fit_min: 60, signal_min: 35}    # hiring a design engineer
   tier_2: {fit_min: 60, signal_min: 20}    # e.g. a new programme plus funding, or a show plus growth
+  # Fit alone: near the top of the fit score, no export-control signal, and a clear yes from Jev on the profile.
+  tier_2_fit_only: {fit_min: 90, signal_min: 0, jev_icp_min: 1.25}
   tier_3: {fit_min: 50}
   tier_2_lookalike: {lookalike_min: 1.5, fit_min: 60}
   # Jev 1.14 must rate the company at least a possible fit (1 of 2) for Tier 1-2.
@@ -131,3 +137,5 @@ enrichment_policy:
 # Titles of live job postings stored by `discover-hiring --postings` count as careers-page titles;
 # Jev still checks each one.
 posted_jobs: true
+# Confirmed roles advertised as contract or temporary work (hiring.yaml postings.contract_types) are their own signal.
+contract_job_signal: contract_design_ad

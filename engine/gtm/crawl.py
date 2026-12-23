@@ -81,6 +81,9 @@ def parse_html(url: str, html: str) -> Page:
                 embeds=jobboards.board_urls(html))
 
 
+GONE = (404, 410)      # the only error replies worth remembering; every other one may be temporary
+
+
 class Fetcher:
     """HTTP fetcher with robots.txt, per-host politeness and a disk cache."""
 
@@ -128,7 +131,11 @@ class Fetcher:
             resp = self.http.get(url, timeout=TIMEOUT, stream=True, allow_redirects=True)
             body = resp.raw.read(MAX_BYTES, decode_content=True)
             ctype = resp.headers.get("content-type", "")
-            if resp.status_code != 200 or "html" not in ctype:
+            if resp.status_code != 200:
+                page = Page(url=resp.url, status=resp.status_code, error=f"http:{resp.status_code}")
+                if resp.status_code not in GONE:
+                    return page        # refused, busy or a server error: not cached, so a later run asks again
+            elif "html" not in ctype:
                 page = Page(url=resp.url, status=resp.status_code, error=f"content-type:{ctype[:40]}")
             else:
                 html = body.decode(resp.encoding or "utf-8", errors="replace")
@@ -270,6 +277,7 @@ class SiteCrawl:
     job_titles: list[str] = field(default_factory=list)
     board_url: str = ""          # the company's hosted job board, when its feed was read (job_boards)
     posted: dict = field(default_factory=dict)   # {title: posting URL} from job postings (posted_jobs)
+    contract: dict = field(default_factory=dict)   # the same, only contract or temporary jobs (contract_job_signal)
 
     @property
     def pages(self) -> list[Page]:

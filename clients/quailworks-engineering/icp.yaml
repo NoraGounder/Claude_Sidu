@@ -13,7 +13,7 @@ buyer_profile: >-
   CATIA, Siemens NX or Creo, a new vehicle, aircraft or machine programme, venture funding or growth,
   and parts that are weight- or packaging-critical (chassis, suspension, structures, housings,
   composites). Poor fit: build-to-print machine shops and fabricators that do not design, engineering
-  consultancies and staffing firms (they sell the same service), software-only companies, distributors
+  consultancies and staffing firms (they sell the same service), student racing teams, electrical contractors, software-only companies, distributors
   and dealerships, and export-controlled US work: US companies building spacecraft, launch vehicles, satellites,
   missiles, military drones or weapons, and US defence contractors (their design data falls under ITAR and needs
   US persons, which an EU design firm cannot provide). Civil eVTOL, electric aircraft, commercial drones, robots and
@@ -99,6 +99,10 @@ exclusions:
     - raceway
     - speedway
     - karting
+    - formula student
+    - formula sae
+    - formula electric
+    - eco-marathon
     - dealership
   # Quailworks itself and its client. Real do-not-contact list (former employers, who are the warm list,
   # current clients): private/exclusions.csv
@@ -143,4 +147,5 @@ personas:
     - General Manager
   # An entry matches at a word end but not inside a longer word.
   exclude_titles: [Intern, Internship, Student, Trainee, Graduate, Apprentice, Assistant, Coordinator, Recruiter,
-                   Talent, Sales, Marketing, Electrical, Electronics, Software, Firmware, Quality, Test, Finance]
+                   Talent, Sales, Marketing, Electrical, Electronics, Software, Firmware, Quality, Test, Finance,
+                   Instrumentation, Controls, Systems Engineering]

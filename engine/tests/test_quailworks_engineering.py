@@ -6,7 +6,8 @@ import re
 import yaml
 
 from gtm.config import REPO_ROOT, load_client
-from gtm.layers import l1_hiring, l5_copy, l6_send
+from gtm.crawl import Page, SiteCrawl
+from gtm.layers import l1_hiring, l2_jev, l2_prefilter, l5_copy, l6_send
 from gtm.signals import rules_for
 from gtm.sources.jev import check_policy
 
@@ -43,10 +44,47 @@ def test_never_shares_a_sending_domain_and_holds_companies_the_gtm_offer_emailed
 def test_hiring_searches_cover_the_uk_and_us_design_market():
     cfg = load_client(QWE)
     plans = l1_hiring.plan(cfg)
-    assert len(plans) == 7 and all(p.est_cost == 0 for p in plans)  # flat plan: no charge per record
+    assert all(p.est_cost == 0 for p in plans)                      # flat plan: no charge per record
+    contract = [p for p in plans if p.name.startswith("contract_")]  # E31: already buying outside design help
+    assert len(plans) == 13 and len(contract) == 6
+    assert all(p.job["employment_type"] == {"include": ["CONTRACTOR", "TEMPORARY"]} for p in contract)
+    assert all("employment_type" not in p.job and p.job["date_posted"] == {"last_days": 30}
+               for p in plans if p not in contract)
     assert {c for p in plans for c in p.company["hq"]["country_code"]["include"]} == {"GB", "US"}
     assert "Mechanical Design Engineer" in plans[0].job["title"]["include"]
     assert all(p.company["employee_count"] == {"min": 11, "max": 500} for p in plans)
+
+
+def test_fit_alone_reaches_tier_2_but_never_with_an_export_control_signal():
+    cfg = load_client(QWE)                                           # E31
+    assert l2_prefilter.tier_for(cfg, 95, 0, None, 1.5) == "tier_2"
+    assert l2_prefilter.tier_for(cfg, 95, -60, None, 1.5) == "tier_3"    # ITAR
+    assert l2_prefilter.tier_for(cfg, 95, 0, None, 1.1) == "tier_3"      # Jev is not clear enough without a signal
+    assert l2_prefilter.tier_for(cfg, 85, 0, None, 1.5) == "tier_3"
+    assert l2_prefilter.tier_for(cfg, 70, 35, None, 1.0) == "tier_1"     # a design vacancy still leads
+
+
+def test_a_confirmed_contract_design_role_is_its_own_signal():
+    cfg = load_client(QWE)
+    site = SiteCrawl(home=Page(url="https://acme.example", status=403), posted={"Design Engineer": "https://jobs.example/1"},
+                     contract={"Design Engineer": "https://jobs.example/1"})
+    found = l2_prefilter.jev_evidence(cfg, site, {"titles": {"Design Engineer": 0.9}})
+    assert [(e.signal, e.url) for e in found] == [("design_job_ad", "https://jobs.example/1"),
+                                                  ("contract_design_ad", "https://jobs.example/1")]
+    assert l2_prefilter.signal_score(cfg, site, found)[0] == 75
+    assert not l2_prefilter.jev_evidence(cfg, site, {"titles": {"Design Engineer": 0.2}})    # Jev must confirm it
+
+
+def test_jev_reads_the_company_description_only_when_the_client_asks_for_it():
+    cfg = load_client(QWE)                                           # E33
+    raw = '{"blitzapi": {"about": "We are the Formula Student team  of a university."}}'
+    item = {"name": "Kestrel Racing", "industry": "Motor Vehicle Manufacturing", "country": "GB", "employee_range": "11-50",
+            "home_title": None, "home_excerpt": None, "job_titles": [], "about": l2_jev.company_about(raw)}
+    state, _, _ = l2_jev.build_request(cfg, item)
+    assert state["company_description"] == "We are the Formula Student team of a university."
+    cfg.ai.pop("company_description")
+    assert "company_description" not in l2_jev.build_request(cfg, item)[0]
+    assert l2_jev.company_about(None) == "" and l2_jev.company_about('{"other": 1}') == ""
 
 
 def test_design_roles_count_once_and_electronics_roles_do_not_count():
@@ -66,25 +104,32 @@ def test_email_one_is_short_names_no_employer_and_passes_the_banned_phrase_check
     seq = l5_copy.load_sequence(cfg)
     gate = yaml.safe_load((cfg.root / "gate.yaml").read_text(encoding="utf-8"))
     facts = {"job_title": {"value": "mechanical design engineer"}}
-    subject, steps = l5_copy.render(seq, "en", "design_job_ad", "design", facts, {"id": 7, "first_name": "Alex"},
-                                    {"name": "Northfield Motorsport Ltd"}, {"first_name": "Sam"}, gate["gdpr_notice"]["en"])
+    sender = {"first_name": "Sam", "full_name": "Sam Field"}
+    subject, steps = l5_copy.render(seq, "en", "design_job_ad", "vehicles", facts, {"id": 7, "first_name": "Alex"},
+                                    {"name": "Northfield Motorsport Ltd"}, sender, gate["gdpr_notice"]["en"])
     body = steps[0]["body"]
-    assert subject == "your mechanical design engineer opening"
-    assert body.startswith(("Hi Alex,", "Hello Alex,")) and "opening at Northfield Motorsport." in body
-    assert "40-point checklist" in body and "supplier-ready drawing" in body and body.endswith(gate["gdpr_notice"]["en"])
-    assert "you don't pay for it" in steps[1]["body"] and "First-Part Sprint" in steps[1]["body"]   # E15, E17
-    assert "within 48 hours, free" in steps[2]["body"] and "1st and the 15th" in steps[2]["body"]     # E16, E18
+    assert subject == "design work at Northfield Motorsport"          # not a recruiter's subject line (E32)
+    assert body.startswith(("Hi Alex,", "Hello Alex,")) and "Northfield Motorsport is hiring a mechanical design engineer." in body
+    assert "touring car" in body and "supplier-ready drawing" in body and body.endswith(gate["gdpr_notice"]["en"])
+    assert body.count("?") == 2 and "Sam Field\nQuailworks Engineering" in body     # one ask; the other "?" is in the notice
+    assert "you don't pay for it" in steps[1]["body"]                                             # E17
+    assert "within 48 hours, free" in steps[2]["body"] and "40-point check" in steps[2]["body"]     # E16
+    assert "1st and the 15th" not in " ".join(s["body"] for s in steps)                             # E32
+    for step in steps:                                               # CAN-SPAM: opt-out and address in every email
+        assert "'stop'" in step["body"] and "26-225 Gowarcz" in step["body"]
     words = body.replace(gate["gdpr_notice"]["en"], "").split()
-    assert len(words) <= 110
+    assert len(words) <= 95
     text = " ".join(s["body"] for s in steps).lower() + " " + subject.lower()
     banned = l5_copy.BANNED + tuple(p.lower() for p in seq["banned_phrases"])
     assert not any(b in text for b in banned) and "{" not in text
     for hook in seq["hook_priority"]:                            # every hook renders with its own fact
         need = l5_copy.hook_meta(seq, hook)["needs"]
-        f = {need: {"value": {"cad": "CATIA", "trade_show": "Autosport International", "open_roles": 9}.get(need, "design engineer")}} if need else {}
-        _, s = l5_copy.render(seq, "en", hook, "design", f, {"id": 1, "first_name": "Alex"}, {"name": "Acme Ltd"},
-                              {"first_name": "Sam"}, "Notice.")
-        assert "{" not in s[0]["body"] and "Acme" in s[0]["body"]
+        f = {need: {"value": {"cad": "CATIA", "trade_show": "Autosport International", "open_roles": 9,
+                             "contract": "contract design role"}.get(need, "design engineer")}} if need else {}
+        for process in seq["process"]:                           # and with every experience line
+            _, s = l5_copy.render(seq, "en", hook, process, f, {"id": 1, "first_name": "Alex"}, {"name": "Acme Ltd"},
+                                  sender, "Notice.")
+            assert "{" not in s[0]["body"] and "Acme" in s[0]["body"] and len(s[0]["body"].split()) <= 95
 
 
 # ---------- BlitzAPI first (decisions.md E14) ----------

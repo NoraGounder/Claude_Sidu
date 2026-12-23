@@ -89,8 +89,16 @@ def jev_evidence(cfg: ClientConfig, site: SiteCrawl | None, jev: dict | None) ->
     url = (site.careers.url if site and site.careers and site.careers.ok else
            (site.board_url or site.home.url) if site else "")
     posted = site.posted if site else {}
-    return [Evidence(signal, f"job title: {title}", posted.get(title) or url, f"{title} (Jev 1.14, p={p:.2f})")
-            for title, p in jev["titles"].items() if p >= threshold]
+    confirmed = {title: p for title, p in jev["titles"].items() if p >= threshold}
+    found = [Evidence(signal, f"job title: {title}", posted.get(title) or url, f"{title} (Jev 1.14, p={p:.2f})")
+             for title, p in confirmed.items()]
+    # Optional (scoring.yaml contract_job_signal): a confirmed role advertised as contract or temporary work
+    # (hiring.yaml postings.contract_types) is its own, stronger signal. One per company.
+    contract, name = site.contract if site else {}, cfg.scoring.get("contract_job_signal")
+    if name:
+        found += [Evidence(name, "contract design role", contract[t], f"{t} (Jev 1.14, p={p:.2f})")
+                  for t, p in confirmed.items() if t in contract][:1]
+    return found
 
 
 def fit_score(cfg: ClientConfig, account: dict, site: SiteCrawl | None, evidence: list[Evidence],
@@ -168,8 +176,12 @@ def tier_for(cfg: ClientConfig, fit: int, signal: int, lookalike: float | None =
         return "tier_3" if fit >= t["tier_3"]["fit_min"] else "rejected_l2"
     if fit >= t["tier_1"]["fit_min"] and signal >= t["tier_1"]["signal_min"]:
         return "tier_1"
-    fit_only = t.get("tier_2_fit_only", {}).get("fit_min")
-    if (fit >= t["tier_2"]["fit_min"] and signal >= t["tier_2"]["signal_min"]) or (fit_only and fit >= fit_only):
+    # Fit alone can be enough (tier_2_fit_only). Optional: signal_min keeps out companies with a negative
+    # signal (e.g. export control), jev_icp_min asks for a clearer fit when no signal backs it up.
+    alone = t.get("tier_2_fit_only") or {}
+    fit_only = (bool(alone) and fit >= alone["fit_min"] and signal >= alone.get("signal_min", signal)
+                and (jev_icp or 0) >= alone.get("jev_icp_min", 0))
+    if (fit >= t["tier_2"]["fit_min"] and signal >= t["tier_2"]["signal_min"]) or fit_only:
         return "tier_2"
     # A company that closely resembles the client's best customers is worth a contact even
     # without a buying signal today.
@@ -276,6 +288,8 @@ def run(cfg: ClientConfig, conn, limit: int | None = None, rescore: bool = False
     # Optional (scoring.yaml posted_jobs: true): titles of live job postings stored by
     # `discover-hiring --postings` join the titles read on the site, so Jev 1.14 judges them too.
     posted = {a["id"]: l1_hiring.posted_jobs(conn, a["id"]) for a in accounts} if cfg.scoring.get("posted_jobs") else {}
+    contracts = ({a["id"]: l1_hiring.posted_jobs(conn, a["id"], contract_only=True) for a in accounts}
+                 if posted and cfg.scoring.get("contract_job_signal") else {})
 
     def work(acc):
         try:
@@ -283,6 +297,7 @@ def run(cfg: ClientConfig, conn, limit: int | None = None, rescore: bool = False
                     if acc.get("website") else None)
             if site and posted.get(acc["id"]):
                 site.posted = posted[acc["id"]]
+                site.contract = contracts.get(acc["id"], {})
                 site.job_titles = list(dict.fromkeys([*site.posted, *site.job_titles]))
             if site and (boards or site.posted):
                 site.job_titles = order_titles(cfg, site.job_titles)
