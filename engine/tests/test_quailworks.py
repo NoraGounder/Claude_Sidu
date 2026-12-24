@@ -881,7 +881,9 @@ def test_requeue_rewrites_only_leads_not_emailed_and_parks_those_without_a_list(
     def fake_draft(cfg, conn, jev=None, redo=False, contact_ids=None, **kw):
         status = "rejected" if contact_ids == [ids["Nolist"]] and "Other" not in ids else "approved"
         conn.execute("UPDATE drafts SET subject='new', status=? WHERE contact_id=?", (status, contact_ids[0]))
+        return {"drafted": 0 if contact_ids[0] in gone else 1}
 
+    gone = set()                                                             # contacts the send gate now holds
     monkeypatch.setattr(l5_copy, "draft", fake_draft)
     monkeypatch.setattr(l5_copy, "auto_approve", lambda *a: None)
     sl, parked = SL(), ids["Nolist"]
@@ -891,6 +893,8 @@ def test_requeue_rewrites_only_leads_not_emailed_and_parks_those_without_a_list(
     assert conn.execute("SELECT subject FROM drafts WHERE contact_id=?", (ids["Running"],)).fetchone()[0] == "old"
     ids["Other"] = -1                                                        # next week the parked one has a list
     assert l6_send.requeue(cfg, conn, sl=sl, live=True)["updated"] == 2 and sl.resumed == [parked]
+    gone.add(ids["Queued"])
+    assert l6_send.requeue(cfg, conn, sl=sl, live=True)["parked"] == 1 and sl.paused[-1] == ids["Queued"]
 
 
 def test_mailbox_ceilings_are_only_ever_lowered_and_only_on_own_domains(env):

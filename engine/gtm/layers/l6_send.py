@@ -398,10 +398,11 @@ def requeue(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, jev: Jev
             continue
         for obj, mine in queue:
             contact_id = mine["contact_id"]
-            l5_copy.draft(cfg, conn, jev=jev, redo=True, contact_ids=[contact_id])
+            drafted = l5_copy.draft(cfg, conn, jev=jev, redo=True, contact_ids=[contact_id])["drafted"]
             l5_copy.auto_approve(cfg, conn)
             d = conn.execute("SELECT * FROM drafts WHERE contact_id=?", (contact_id,)).fetchone()
-            if d["status"] != "approved":
+            # drafted 0: no list, or the contact no longer passes the send gate; its old draft must not go out.
+            if d["status"] != "approved" or not drafted:
                 sl.pause_lead(camp["smartlead_id"], obj["id"])
                 conn.execute("UPDATE outbound SET status='parked', last_sync_at=? WHERE contact_id=?",
                              (db.now_iso(), contact_id))
