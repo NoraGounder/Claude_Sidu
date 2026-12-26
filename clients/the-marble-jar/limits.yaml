@@ -8,7 +8,8 @@ month_budget_usd:
   millionverifier: 5
   openrouter: 5     # TypeSafe Jev 1.14 decisions only (see ai.yaml). Actual cost per request is logged.
   blitzapi: 0        # the Quailworks flat Start plan, paid outside the engine: no charge per call (decisions.md D24)
-  blitzapi_records: 5000   # this client's monthly share of the plan's 200,000 records (Quailworks keeps 20,000)
+  blitzapi_records: 40000  # raised from 5,000 on 2026-12-26 (D40, Sidarth: "make the best use of BlitzAPI" before the
+                           # plan is cancelled on 16 January; about 180,000 records left). Back to 5,000 if the plan stays.
 
 # Unit prices used for estimates before a run (USD per item). Apify's actual run cost
 # replaces the estimate in the ledger when the run reports it. Check vendor pages monthly.

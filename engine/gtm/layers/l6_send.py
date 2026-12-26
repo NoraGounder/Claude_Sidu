@@ -211,6 +211,8 @@ def plan_push(cfg: ClientConfig, conn, now: datetime | None = None, sl: Smartlea
         region = region_for(sending, r["account_country"])
         if not region:
             hold(f"no_region_for_country:{r['account_country']}"); continue
+        if region in (sending.get("hold_regions") or []):     # optional: collected, not yet cleared to email
+            hold(f"region_held:{region}"); continue
         steps = json.loads(r["steps_json"])
         lead = {"email": r["email"], "first_name": r["first_name"], "last_name": r["last_name"],
                 "company_name": r["company"],

@@ -142,7 +142,8 @@ def cmd_contacts(args) -> int:
 
     cfg = load_client(args.client)
     conn = db.connect()
-    cp = l3_contacts.plan(cfg, conn, limit=args.limit, search_limit=args.search_limit)
+    countries = [c.strip().upper() for c in (args.countries or "").split(",") if c.strip()]
+    cp = l3_contacts.plan(cfg, conn, limit=args.limit, search_limit=args.search_limit, countries=countries)
     selected = conn.execute("SELECT COUNT(*) FROM contacts WHERE client=? AND status='selected'",
                             (cfg.slug,)).fetchone()[0]
     print(f"Layer 3 plan: people search for {len(cp.accounts)} accounts (up to {cp.search_limit} people each), "
@@ -154,11 +155,11 @@ def cmd_contacts(args) -> int:
         return 0
     try:
         if not args.emails_only and cp.accounts:
-            t = l3_contacts.find_people(cfg, conn, cp)
+            t = l3_contacts.find_people(cfg, conn, cp, flat_plan_only=args.flat_plan_only)
             print(f"People search: {t['accounts']} accounts, {t['people_returned']} people returned, "
                   f"{t['candidates']} passed the checks, {t['selected']} selected. Cost ${t['cost_usd']:.2f}.")
         if not args.skip_emails:
-            e = l3_contacts.find_emails(cfg, conn, limit=args.limit)
+            e = l3_contacts.find_emails(cfg, conn, limit=args.limit, flat_plan_only=args.flat_plan_only)
             print(f"Work emails: {e['requested']} requested, {e['found']} found, {e['catch_all']} catch-all, "
                   f"{e['not_found']} not found. Cost ${e['cost_usd']:.2f}."
                   + (f" {e['pending']} still being processed by FullEnrich: run the same command again later "
@@ -806,6 +807,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--search-limit", type=int, default=4, help="people returned per account (0.25 credit each)")
     c.add_argument("--emails-only", action="store_true", help="skip people search; find emails for selected contacts")
     c.add_argument("--skip-emails", action="store_true", help="people search and selection only")
+    c.add_argument("--flat-plan-only", action="store_true", help="BlitzAPI only: never fall back to paid FullEnrich")
+    c.add_argument("--countries", help="only accounts in these countries, e.g. NL,BE")
     c.add_argument("--dry-run", action="store_true")
     c.set_defaults(func=cmd_contacts)
 

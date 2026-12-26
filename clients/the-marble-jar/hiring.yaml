@@ -37,9 +37,32 @@ searches:
                   Fabricated Metal Products, Food and Beverage Manufacturing, Plastics Manufacturing,
                   Packaging and Containers Manufacturing, Electrical Equipment Manufacturing]}
 
+  # UK and Ireland (D40, 2026-12-26): collected before the plan ends; not emailed yet (sending.yaml hold_regions).
+  - {name: hiring_wholesale_ukie, segment: wholesale_uk, hq_countries: [GB, IE], max_items: 1500,
+     job_countries: [GB, IE],
+     job_titles: &uk_admin_titles [sales order processor, order processor, order processing, sales order administrator, sales administrator,
+                  sales support administrator, customer service administrator, order entry clerk, order administrator,
+                  data entry, purchase ledger, sales ledger, accounts payable, accounts receivable,
+                  accounts administrator, logistics administrator, transport administrator, import clerk, export clerk,
+                  purchasing administrator, operations administrator, office administrator],
+     industries: [Wholesale, Wholesale Import and Export, Wholesale Building Materials, Wholesale Food and Beverage,
+                  "Wholesale Hardware, Plumbing, Heating Equipment", Wholesale Machinery, Wholesale Computer Equipment,
+                  Wholesale Metals and Minerals]}
+  - {name: hiring_manufacturing_ukie, segment: manufacturing_uk, hq_countries: [GB, IE], max_items: 1500,
+     job_countries: [GB, IE],
+     job_titles: *uk_admin_titles,
+     industries: [Manufacturing, Food and Beverage Manufacturing, Machinery Manufacturing, Industrial Machinery Manufacturing,
+                  Fabricated Metal Products, Plastics Manufacturing, Packaging and Containers Manufacturing,
+                  Electrical Equipment Manufacturing]}
+  - {name: hiring_logistics_ukie, segment: logistics_uk, hq_countries: [GB, IE], max_items: 1500,
+     job_countries: [GB, IE],
+     job_titles: *uk_admin_titles,
+     industries: ["Transportation, Logistics, Supply Chain and Storage", Truck Transportation,
+                  Freight and Package Transportation, Warehousing and Storage]}
+
 # `discover-hiring --postings`: live postings stored as evidence on accounts we already have. Without an
 # industry filter, so parked Tier 3 accounts whose LinkedIn label differs are matched too (2026-11-19).
-postings: {max_postings: 1000, any_industry: true}
+postings: {max_postings: 8000, any_industry: true}
 
 # Layer 1 by firmographics (`discover-companies`, BlitzAPI flat plan), added 2026-12-14 (decisions.md D36):
 # the hiring search alone yields only about 50-60 new companies a month in NL/BE. Order-heavy sectors only, because
@@ -51,3 +74,48 @@ company_searches:
   - {name: companies_manufacturing_nl, segment: manufacturing_nl, max_items: 300, hq_countries: [NL],
      industries: [Food and Beverage Manufacturing, Machinery Manufacturing, Industrial Machinery Manufacturing,
                   Fabricated Metal Products, Plastics Manufacturing, Packaging and Containers Manufacturing]}
+  # Full coverage before the BlitzAPI plan ends (D40, 2026-12-26): every matching company once. Company data only.
+  - {name: all_wholesale_nl, segment: wholesale_nl, max_items: 2000, hq_countries: [NL],
+     industries: [Wholesale, Wholesale Import and Export, Wholesale Building Materials, Wholesale Food and Beverage,
+                  "Wholesale Hardware, Plumbing, Heating Equipment", Wholesale Machinery, Wholesale Computer Equipment,
+                  Wholesale Metals and Minerals]}
+  - {name: all_manufacturing_nl, segment: manufacturing_nl, max_items: 4500, hq_countries: [NL],
+     industries: [Manufacturing, Food and Beverage Manufacturing, Machinery Manufacturing, Industrial Machinery Manufacturing,
+                  Fabricated Metal Products, Plastics Manufacturing, Packaging and Containers Manufacturing,
+                  Electrical Equipment Manufacturing]}
+  - {name: all_logistics_nl, segment: logistics_nl, max_items: 2000, hq_countries: [NL],
+     industries: ["Transportation, Logistics, Supply Chain and Storage", Truck Transportation,
+                  Freight and Package Transportation, Warehousing and Storage]}
+  - {name: all_wholesale_be, segment: wholesale_nl, max_items: 2000, hq_countries: [BE],
+     industries: [Wholesale, Wholesale Import and Export, Wholesale Building Materials, Wholesale Food and Beverage,
+                  "Wholesale Hardware, Plumbing, Heating Equipment", Wholesale Machinery, Wholesale Computer Equipment,
+                  Wholesale Metals and Minerals]}
+  - {name: all_manufacturing_be, segment: manufacturing_nl, max_items: 4500, hq_countries: [BE],
+     industries: [Manufacturing, Food and Beverage Manufacturing, Machinery Manufacturing, Industrial Machinery Manufacturing,
+                  Fabricated Metal Products, Plastics Manufacturing, Packaging and Containers Manufacturing,
+                  Electrical Equipment Manufacturing]}
+  - {name: all_logistics_be, segment: logistics_nl, max_items: 2000, hq_countries: [BE],
+     industries: ["Transportation, Logistics, Supply Chain and Storage", Truck Transportation,
+                  Freight and Package Transportation, Warehousing and Storage]}
+  - {name: all_wholesale_gb, segment: wholesale_uk, max_items: 2000, hq_countries: [GB],
+     industries: [Wholesale, Wholesale Import and Export, Wholesale Building Materials, Wholesale Food and Beverage,
+                  "Wholesale Hardware, Plumbing, Heating Equipment", Wholesale Machinery, Wholesale Computer Equipment,
+                  Wholesale Metals and Minerals]}
+  - {name: all_manufacturing_gb, segment: manufacturing_uk, max_items: 4500, hq_countries: [GB],
+     industries: [Manufacturing, Food and Beverage Manufacturing, Machinery Manufacturing, Industrial Machinery Manufacturing,
+                  Fabricated Metal Products, Plastics Manufacturing, Packaging and Containers Manufacturing,
+                  Electrical Equipment Manufacturing]}
+  - {name: all_logistics_gb, segment: logistics_uk, max_items: 2000, hq_countries: [GB],
+     industries: ["Transportation, Logistics, Supply Chain and Storage", Truck Transportation,
+                  Freight and Package Transportation, Warehousing and Storage]}
+  - {name: all_wholesale_ie, segment: wholesale_ie, max_items: 2000, hq_countries: [IE],
+     industries: [Wholesale, Wholesale Import and Export, Wholesale Building Materials, Wholesale Food and Beverage,
+                  "Wholesale Hardware, Plumbing, Heating Equipment", Wholesale Machinery, Wholesale Computer Equipment,
+                  Wholesale Metals and Minerals]}
+  - {name: all_manufacturing_ie, segment: manufacturing_ie, max_items: 4500, hq_countries: [IE],
+     industries: [Manufacturing, Food and Beverage Manufacturing, Machinery Manufacturing, Industrial Machinery Manufacturing,
+                  Fabricated Metal Products, Plastics Manufacturing, Packaging and Containers Manufacturing,
+                  Electrical Equipment Manufacturing]}
+  - {name: all_logistics_ie, segment: logistics_ie, max_items: 2000, hq_countries: [IE],
+     industries: ["Transportation, Logistics, Supply Chain and Storage", Truck Transportation,
+                  Freight and Package Transportation, Warehousing and Storage]}

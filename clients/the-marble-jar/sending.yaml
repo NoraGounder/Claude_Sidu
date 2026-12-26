@@ -12,6 +12,8 @@ regions:
   uk_ie: {countries: [GB, IE], timezone: Europe/London}
   us:    {countries: [US],     timezone: America/New_York}
 
+hold_regions: [uk_ie, us]   # collected in D40, not cleared to email: the Dutch test comes first (D7)
+
 schedule:
   days_of_the_week: [1, 2, 3, 4]   # Monday-Thursday: Tuesday-Thursday alone stretched the 14-day sequence to about 4 weeks (audit M6)
   start_hour: "09:00"

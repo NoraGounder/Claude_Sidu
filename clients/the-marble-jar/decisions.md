@@ -259,6 +259,19 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   the end of January: stop the paid tools for this client until the offer has proof.
   Change if: the placement test shows spam at Microsoft (then fix delivery before sending anything).
 
+- **D40. Collect before the BlitzAPI plan ends (2026-12-26, Sidarth: "make the best use of the tool... get as much
+  contacts or detail data that you want").** The plan resets on 16 January and is likely to be cancelled. This client's
+  cap goes from 5,000 to 40,000 records. Collected once, in this order:
+  - every company in our order-heavy sectors with 20-1,000 people in NL, BE, the UK and Ireland (company data only,
+    no expiry), plus companies hiring for order and admin work, and their job postings;
+  - then the website check and scoring; then people and work emails for the strongest companies only, from the flat
+    plan alone (`contacts --flat-plan-only`, no paid FullEnrich).
+  Limits: at most two people a company, business data only, no phone numbers (legitimate interest assessment). People
+  we never email are deleted after 90 days (`retention`), so we look up only as many as can be emailed by then.
+  UK and Irish contacts are held from upload (`sending.yaml hold_regions`) until Sidarth clears that market (D7).
+  Stored in the engine database with encrypted backups, not in Quailworks' HubSpot portal: that would mix The Marble
+  Jar's data with Quailworks' own (DPA article 8.4). Change if: The Marble Jar gets its own HubSpot portal.
+
 ## Needed from Mithun (only what we cannot do for him)
 
 One message, at launch, a few minutes:

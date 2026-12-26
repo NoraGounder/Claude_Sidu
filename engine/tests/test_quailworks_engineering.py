@@ -172,3 +172,12 @@ def test_people_search_on_blitzapi_first_with_fullenrich_only_as_fallback(tmp_pa
     used = conn.execute("SELECT items, actual_cost FROM runs WHERE client=? AND vendor='blitzapi'", (TMJ,)).fetchone()
     assert tuple(used) == (2, 0.0)                                 # flat plan: records logged, nothing charged
     _json.dumps(t)
+    # flat_plan_only (before a plan ends): nobody found means nobody, never a paid FullEnrich search
+    conn.execute("DELETE FROM l3_progress")
+    conn.execute("UPDATE accounts SET country='NL'")
+    fe_session.posts.clear()
+    t = l3_contacts.find_people(cfg, conn, l3_contacts.plan(cfg, conn, countries=["NL"]),
+                                fe=FullEnrichClient(session=fe_session), jev=JevClient(cfg.ai, session=StubJev()),
+                                blitz=blitz, flat_plan_only=True)
+    assert t["accounts"] == 2 and t["fullenrich_searches"] == 0 and fe_session.posts == []
+    assert l3_contacts.plan(cfg, conn, countries=["GB"]).accounts == []

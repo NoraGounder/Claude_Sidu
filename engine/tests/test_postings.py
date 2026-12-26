@@ -38,7 +38,7 @@ def test_postings_become_evidence_and_jev_sources(tmp_path, monkeypatch):
          "company_linkedin_url": "https://www.linkedin.com/company/unknown-co"}])
     r = l1_hiring.fetch_postings(cfg, conn, 50, client=stub)
     assert r == {"postings": 2, "accounts": 1, "account_ids": [acc]}
-    assert stub.calls[0][1]["hq"]["country_code"]["include"] == ["BE", "NL"]
+    assert stub.calls[0][1]["hq"]["country_code"]["include"] == ["BE", "GB", "IE", "NL"]   # UK and Ireland since TMJ D40
     assert l1_hiring.posted_jobs(conn, acc) == {"Administratief medewerker": "https://jobs.example/1"}
     # Twice is the same as once: the account's postings are replaced, not added.
     l1_hiring.fetch_postings(cfg, conn, 50, client=stub)

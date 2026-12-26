@@ -69,9 +69,6 @@ def check_records(conn, cfg: ClientConfig, wanted: int) -> None:
 
 def plan(cfg: ClientConfig, names: list[str] | None = None, max_items: int | None = None) -> list[HiringPlan]:
     conf = load_config(cfg)
-    job = {"title": {"include": conf["job_titles"]}, "date_posted": {"last_days": conf.get("posted_last_days", 30)}}
-    if conf.get("job_countries"):
-        job["location"] = {"country_code": {"include": conf["job_countries"]}}
     plans = []
     for s in conf["searches"]:
         if names and s["name"] not in names:
@@ -79,6 +76,11 @@ def plan(cfg: ClientConfig, names: list[str] | None = None, max_items: int | Non
         if not names and not s.get("enabled", True):
             continue
         cfg.segment(s["segment"])          # the fit score needs a known segment
+        # A search may carry its own job_titles / job_countries (BlitzAPI takes at most 50 titles per request).
+        job = {"title": {"include": s.get("job_titles") or conf["job_titles"]},
+               "date_posted": {"last_days": conf.get("posted_last_days", 30)}}
+        if s.get("job_countries") or conf.get("job_countries"):
+            job["location"] = {"country_code": {"include": s.get("job_countries") or conf["job_countries"]}}
         company = {"employee_count": {"min": cfg.icp.company.employees_min, "max": cfg.icp.company.employees_max},
                    "hq": {"country_code": {"include": s.get("hq_countries") or cfg.icp.allowed_countries}}}
         if s.get("industries"):
@@ -204,7 +206,11 @@ def fetch_postings(cfg: ClientConfig, conn, max_postings: int | None = None,
     plans = plan(cfg)
     industries = sorted({i for p in plans for i in (p.company.get("industry") or {}).get("include", [])})
     countries = sorted({c for p in plans for c in p.company["hq"]["country_code"]["include"]})
-    job = plans[0].job if plans else {}
+    job_specs = []                            # one request series per different job filter
+    for p in plans:
+        if p.job not in job_specs:
+            job_specs.append(p.job)
+    job_specs = job_specs or [{}]
     company = {"employee_count": plans[0].company["employee_count"], "hq": {"country_code": {"include": countries}}}
     # hiring.yaml postings.any_industry: match postings to accounts we already have whatever industry
     # label BlitzAPI gives them (LinkedIn labels differ from the ones our discovery used).
@@ -212,19 +218,23 @@ def fetch_postings(cfg: ClientConfig, conn, max_postings: int | None = None,
         company["industry"] = {"include": industries}
     check_records(conn, cfg, limit)
     api = client or BlitzClient()
-    run_id = db.start_run(conn, cfg.slug, "L1-hiring", VENDOR, "postings", 0.0, {"job": job, "company": company})
-    postings, cursor = [], None
+    run_id = db.start_run(conn, cfg.slug, "L1-hiring", VENDOR, "postings", 0.0, {"job": job_specs, "company": company})
+    postings: list[dict] = []
     try:
-        while len(postings) < limit:
-            data = api.jobs(job, company, min(PAGE, limit - len(postings)), cursor)
-            page = data.get("results") or []
-            postings.extend(page)
-            cursor = data.get("cursor")
-            if not page or not cursor:
-                break
+        for job in job_specs:
+            cursor = None
+            while len(postings) < limit:
+                data = api.jobs(job, company, min(PAGE, limit - len(postings)), cursor)
+                page = data.get("results") or []
+                postings.extend(page)
+                cursor = data.get("cursor")
+                if not page or not cursor:
+                    break
     except Exception as exc:
         db.finish_run(conn, run_id, "failed", len(postings), 0.0, str(exc)[:300])
         raise
+    records = len(postings)                   # what the plan counted; two job filters can return one posting twice
+    postings = list({p.get("url") or id(p): p for p in postings}.values())
     by_url = {normalize_linkedin_company_url(r["linkedin_url"]): r["id"] for r in conn.execute(
         "SELECT id, linkedin_url FROM accounts WHERE client=? AND linkedin_url IS NOT NULL", (cfg.slug,))}
     ts = db.now_iso()
@@ -244,7 +254,7 @@ def fetch_postings(cfg: ClientConfig, conn, max_postings: int | None = None,
                      (acc_id, "L1", POSTING_SIGNAL, title[:200], p.get("url") or "",
                       f"{title} (posted {str(p.get('date_posted') or '')[:10]}{', ' + place if place else ''})", ts))
     conn.commit()
-    db.finish_run(conn, run_id, "succeeded", len(postings), 0.0,
+    db.finish_run(conn, run_id, "succeeded", records, 0.0,
                   f"{len(matched)} known accounts with postings; records remaining {api.records_remaining}")
     return {"postings": len(postings), "accounts": len(matched), "account_ids": sorted(matched)}
 

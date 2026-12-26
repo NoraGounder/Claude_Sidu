@@ -576,3 +576,16 @@ def test_held_industries_and_persona_order(env):
     plan = l6_send.plan_push(cfg, conn)
     assert [lead["email"] for lead in plan.eligible["nl"]] == ["cas@twee.example", "bram@een.example"]
     assert plan.held == {"industry_held": 1}
+
+
+def test_a_held_region_is_never_uploaded(env):
+    path = env / "sending.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["hold_regions"] = ["uk_ie"]
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    cfg = load_client(CLIENT)
+    conn = db.connect()
+    _approved(conn, "Een BV", "NL", "Bram", "bram@een.example")
+    _approved(conn, "Two Ltd", "GB", "Kate", "kate@two.example")
+    plan = l6_send.plan_push(cfg, conn)
+    assert set(plan.eligible) == {"nl"} and plan.held == {"region_held:uk_ie": 1}

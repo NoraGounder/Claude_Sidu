@@ -69,7 +69,8 @@ def persona_of(cfg: ClientConfig, title: str) -> str | None:
     return None
 
 
-def plan(cfg: ClientConfig, conn, limit: int | None = None, search_limit: int = 4) -> ContactPlan:
+def plan(cfg: ClientConfig, conn, limit: int | None = None, search_limit: int = 4,
+         countries: list[str] | None = None) -> ContactPlan:
     rows = conn.execute(
         "SELECT a.*, s.tier, s.fit, s.signal FROM accounts a JOIN l2_scores s ON s.account_id=a.id"
         " WHERE a.client=? AND a.status IN ('tier_1','tier_2','tier_3') AND a.domain IS NOT NULL"
@@ -82,7 +83,8 @@ def plan(cfg: ClientConfig, conn, limit: int | None = None, search_limit: int = 
     accounts = [dict(r) for r in rows
                 if r["domain"] not in suppressed["domain"] and (r["name"] or "").lower() not in suppressed["company"]
                 and (r["linkedin_url"] or "") not in suppressed["linkedin"]
-                and policy(cfg, r["tier"]).get("max_contacts", 1) > 0]
+                and policy(cfg, r["tier"]).get("max_contacts", 1) > 0
+                and (not countries or (r["country"] or "").upper() in countries)]
     if limit:
         accounts = accounts[:limit]
     est = budget.estimate(cfg, SEARCH_KEY, len(accounts) * search_limit) if accounts else 0.0
@@ -223,10 +225,11 @@ def _store(conn, cfg, account_id: int, c: dict, status: str, rank: int | None, r
 
 
 def find_people(cfg: ClientConfig, conn, cp: ContactPlan, fe: FullEnrichClient | None = None,
-                jev: JevClient | None = None, blitz=None) -> dict:
+                jev: JevClient | None = None, blitz=None, flat_plan_only: bool = False) -> dict:
     """Steps 1-4. Stops on a Jev failure (no fallback); people already found are kept. With
     enrichment_policy.people_first: blitzapi, BlitzAPI's flat plan searches first and FullEnrich (paid per
-    person) only searches companies BlitzAPI returned nobody for, each within FullEnrich's budget."""
+    person) only searches companies BlitzAPI returned nobody for, each within FullEnrich's budget.
+    `flat_plan_only` never falls back to FullEnrich: a company without people stays unsearched there."""
     check_policy(cfg.ai)
     jev = jev or JevClient(cfg.ai)
     use_blitz = people_first(cfg) == "blitzapi"
@@ -256,7 +259,7 @@ def find_people(cfg: ClientConfig, conn, cp: ContactPlan, fe: FullEnrichClient |
                 people = [blitz_person(r, acc["linkedin_url"]) for r in found]
                 totals["blitzapi_people"] += len(people)
             credits = 0.0
-            if not people:
+            if not people and not (use_blitz and flat_plan_only):
                 fe = fe or FullEnrichClient()
                 if use_blitz:
                     budget.check(conn, cfg, VENDOR, per_account)    # fallback only, within FullEnrich's cap
@@ -360,7 +363,7 @@ def blitz_emails(cfg: ClientConfig, conn, rows: list[dict], blitz=None) -> list[
 
 
 def find_emails(cfg: ClientConfig, conn, fe: FullEnrichClient | None = None, limit: int | None = None,
-                blitz=None) -> dict:
+                blitz=None, flat_plan_only: bool = False) -> dict:
     """Step 5: work emails for selected contacts only, in batches of up to 100.
 
     A batch FullEnrich has not finished within the wait is recorded as a `pending` run (its
@@ -392,6 +395,9 @@ def find_emails(cfg: ClientConfig, conn, fe: FullEnrichClient | None = None, lim
         totals["found"] += len(rows) - len(left)
         totals["blitzapi_found"] = len(rows) - len(left)
         rows = left
+        if flat_plan_only:                    # the misses stay `selected`, for a paid finder later
+            totals["not_found"] += len(rows)
+            rows = []
     if not rows:
         return totals | {"cost_usd": round(totals["credits"] * credit_usd, 4)}
     budget.check(conn, cfg, VENDOR, budget.estimate(cfg, EMAIL_KEY, len(rows)))

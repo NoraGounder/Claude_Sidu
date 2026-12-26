@@ -176,6 +176,7 @@ them, The Marble Jar's original behaviour applies (`engine/tests/test_quailworks
   `push` also reads the other offers' campaigns in the shared Smartlead account by their `campaign_prefix`)
   `mailbox_health: true` (sync takes weak mailboxes out of a campaign and back), `enforce_mailbox_cap: true` (push
   lowers each own mailbox's Smartlead ceiling to limits.yaml, because follow-ups ignore the campaign's daily setting)
+  `hold_regions` (contacts collected for a region that is not cleared to email are never uploaded)
 - `sample.yaml`: the Signal Sample (`sample` command): signals and weights for a prospect's market
 - `markets.yaml` + `sequence.yaml` `market_line` / `cta_market`: name three hiring companies in the
   prospect's market in email 1 (`markets --refresh` weekly; `never_name` keeps vendors and recruiters out)
@@ -187,4 +188,6 @@ them, The Marble Jar's original behaviour applies (`engine/tests/test_quailworks
   `enrichment_policy.people_first: blitzapi` searches people on BlitzAPI's title waterfall (personas as tiers)
   and pays FullEnrich only for companies it returns nobody for; hiring.yaml `company_searches` +
   `discover-companies` find companies by firmographics on the flat plan instead of Harvest on Apify
+  A hiring search can carry its own `job_titles` / `job_countries` (at most 50 titles a search); `contacts --flat-plan-only`
+  never falls back to paid FullEnrich, `contacts --countries NL,BE` limits a run to those countries
 - `.claude/skills/`: one skill per runnable layer
