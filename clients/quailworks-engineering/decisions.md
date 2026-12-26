@@ -363,6 +363,13 @@ first send.
   companies, because we must write to someone within a month of collecting their details; that follows on 12 January.
   Would change: no agency conversation after 33 messages (then only the consultancies), or two that ask for full-time contractors only.
 
+- **E38. The OpenRouter limit stays at $10 for now (2026-12-26, the founder: "Not now").** Jev 1.14 is therefore off, and no
+  other model replaces it. The restart on 4 January goes ahead: the 50 uploaded texts were checked before the stop. `sync` used to
+  crash on the first new reply without Jev, before the bounce check; now replies wait for a person, a plain
+  "stop" is honoured by rule, and bounces and auto_pause still run (shared engine, tested). On hold until the limit is
+  raised: judging the 3,055 reserve companies and the 185 new ones, ranking contacts, and new drafts. Would change:
+  the limit raised.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page

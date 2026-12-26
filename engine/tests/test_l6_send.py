@@ -10,7 +10,7 @@ from conftest import legacy_nl
 from gtm import db
 from gtm.config import REPO_ROOT, load_client
 from gtm.layers import l6_send
-from gtm.sources.jev import JevClient
+from gtm.sources.jev import JevClient, JevUnavailable
 from gtm.sources.smartlead import SmartleadClient, SmartleadError, scrub
 
 CLIENT = "the-marble-jar"
@@ -316,6 +316,30 @@ def test_mailboxes_still_warming_up_are_held_back_when_the_client_sets_a_minimum
     cfg.limits.sending["max_per_mailbox_per_day"] = 5
     assert l6_send.check_mailboxes(cfg, sending, boxes[:1], now)[0] == []
     assert l6_send.check_mailboxes(cfg, {**sending, "spread_daily_cap": True}, boxes[:1], now)[0] == [1]
+
+
+def test_sync_survives_a_jev_outage(env):
+    """Without Jev 1.14 no other model steps in: replies wait for a person, a plain opt-out is honoured, no crash."""
+    class DownJev:
+        def decide(self, *a, **k):
+            raise JevUnavailable("Jev returned HTTP 403: Key limit exceeded")
+
+    cfg = load_client(CLIENT)
+    conn = db.connect()
+    _approved(conn, "Groothandel BV", "NL", "Anna", "anna@groothandel.example")
+    sl_stub = StubSmartlead()
+    sl = SmartleadClient(api_key="test-key", session=sl_stub)
+    l6_send.push(cfg, conn, sl=sl)
+    sl_stub.replies = {"anna@groothandel.example": "Sounds good, can you stop by our office on Tuesday?"}
+    t = l6_send.sync(cfg, conn, sl=sl, jev=DownJev())
+    assert t["unclassified"] == 1 and t["needs_human"] == 1 and "Jev 1.14 unavailable" in t["warnings"][0]
+    assert "anna@groothandel.example" not in db.suppressed_values(conn, CLIENT, "email")
+    sl_stub.replies = {"anna@groothandel.example": "Stop, thanks."}
+    assert l6_send.sync(cfg, conn, sl=sl, jev=DownJev())["unsubscribed"] == 1
+    assert "anna@groothandel.example" in db.suppressed_values(conn, CLIENT, "email")
+    # nothing was stored as classified, so the reply is read properly once Jev is back
+    sl_stub.replies = {"anna@groothandel.example": "Please remove me from your list."}
+    assert l6_send.sync(cfg, conn, sl=sl, jev=JevClient(cfg.ai, session=StubJev()))["replies"] == 1
 
 
 def test_sync_pauses_an_active_campaign_on_a_complaint(env):
