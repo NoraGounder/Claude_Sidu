@@ -279,6 +279,11 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   stands in. The 90-day deletion rule runs from today for these people. Change if: Jev is back before the plan ends (then
   score companies first and look up people in the normal way).
 
+  Result (2026-12-26): 13,371 scored companies in the database (1,273 before): 153 Tier 1, 257 Tier 2, 12,961 Tier 3, the new
+  ones scored by rules only. 1,198 people collected at 1,068 companies, 825 with a work email; 740 of those pass the send
+  gate's hard checks (577 NL and BE, 163 UK and IE, held by `hold_regions`), 85 fail on domain or country. About 23,700
+  records used. Unused collected people reach the 90-day deletion date on 26 March 2027.
+
 ## Needed from Mithun (only what we cannot do for him)
 
 One message, at launch, a few minutes:
