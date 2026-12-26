@@ -355,7 +355,7 @@ first send.
   Records of Quailworks GTM keep their own values. The key cannot add custom fields, so every record carries a tag at the start of its
   description: `ENGINEERING - Agency`, `Consultancy`, `Hiring design engineers`, `New prospect`, `Campaign list` or `Reserve`.
   Agencies and consultancies have type Partner. People are kept few on purpose (GDPR, and 1,000 contacts on the free plan,
-  shared with GTM: 485 used). *Pipeline:* 185 new UK and US companies wait for Layer 2.
+  shared with GTM: 482 used). *Pipeline:* 185 new UK and US companies wait for Layer 2.
   *Agency messages:* 33 personal texts (21 agencies, 12 consultancies), each built on a real advert or the firm's own description. The founder
   sends them by hand, five a day from 5 January; they wait as HubSpot tasks. This changes E11 only for
   these: written one by one, never in a campaign. Contacts in the Netherlands and Germany are approached on LinkedIn,
