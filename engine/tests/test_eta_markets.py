@@ -554,3 +554,12 @@ def test_long_company_names_never_crash_the_website_search():
     assert all(len(c.split(".")[0]) <= 63 for c in qualify.domain_candidates(long, "US"))
     page = Fetcher(use_cache=False).get("https://" + "a" * 70 + ".com/")
     assert not page.ok                                         # an unreadable site, not an exception
+
+
+def test_crawler_parser_is_installed():
+    """A missing lxml made every website read as unreadable (2026-12-26): parsing must work on a fresh install."""
+    from gtm.crawl import parse_html
+
+    page = parse_html("https://example.com/", "<html lang='en'><title>T</title><body><h1>Hello</h1>"
+                                              "<a href='/about'>About</a></body></html>")
+    assert page.title == "T" and page.h1 == "Hello"
