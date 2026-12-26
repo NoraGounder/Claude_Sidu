@@ -37,9 +37,17 @@ def load_rules(cfg: ClientConfig) -> dict:
         return yaml.safe_load(fh)
 
 
+# Public endings of two parts: without them "acme.co.uk" and "other.co.uk" both read as "co.uk" and any
+# British address would match any British company (found 2026-12-26).
+TWO_PART_ENDINGS = {f"{second}.{top}" for top in ("uk", "au", "nz", "za", "jp", "kr", "in", "il")
+                    for second in ("co", "com", "org", "net", "ac", "gov", "ltd", "plc", "me")}
+
+
 def registrable(domain: str) -> str:
     parts = domain.lower().strip(".").split(".")
-    return ".".join(parts[-2:]) if len(parts) >= 2 else domain.lower()
+    if len(parts) < 2:
+        return domain.lower()
+    return ".".join(parts[-3:] if ".".join(parts[-2:]) in TWO_PART_ENDINGS else parts[-2:])
 
 
 def related_domain(email_domain: str, account_domain: str) -> bool:

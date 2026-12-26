@@ -137,3 +137,11 @@ def test_related_group_domains_pass():
     assert l4_gate.related_domain("nl.groothandel.example", "groothandel.example")
     assert not l4_gate.related_domain("andere-firma.example", "groothandel.example")
     assert not l4_gate.related_domain("abc.nl", "abcdef.nl")          # brand too short to trust
+
+
+def test_british_addresses_must_match_the_company_too():
+    from gtm.layers.l4_gate import registrable, related_domain
+    assert registrable("mail.acme.co.uk") == "acme.co.uk"
+    assert related_domain("acme.co.uk", "acme.co.uk") and related_domain("mail.acme.co.uk", "acme.co.uk")
+    assert related_domain("acme.com", "acme.co.uk")
+    assert not related_domain("other.co.uk", "acme.co.uk")
