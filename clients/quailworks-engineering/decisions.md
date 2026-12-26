@@ -328,7 +328,7 @@ first send.
   window opens. Two UK companies whose first contact still has old emails due moved down the queue (to the second and
   third week), so two people there do not hear from us at once. 13 people from November get their last one or two old
   emails after the restart. One linked quailworks.dev mailbox has slipped to a 90% warm-up reputation (it joined above
-  95%); the other five are at 95-100%. Would change: the founder's word, a complaint, or bounces over 3%.
+  95%); the other five are at 95-100%. The founder decided on 26 December to keep it linked. Would change: the founder's word, a complaint, or bounces over 3%.
 
 ## Needed from the user (only what we cannot do ourselves)
 
