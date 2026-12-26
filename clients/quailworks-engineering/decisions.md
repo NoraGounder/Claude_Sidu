@@ -322,6 +322,14 @@ first send.
   domains forward to quailworks.co. Would change: a placement test showing spam (then stop and fix before any
   volume).
 
+- **E35. Holiday pause, January upload and restart (2026-12-26, the founder's OK).** Both QWE campaigns were paused on
+  26 December. 50 people with copy version 3 were uploaded while paused (28 UK, 22 US) and read back from Smartlead:
+  every text matches the approved draft. New people a day: UK 2, US 1. Restart: Monday 4 January, before the UK
+  window opens. Two UK companies whose first contact still has old emails due moved down the queue (to the second and
+  third week), so two people there do not hear from us at once. 13 people from November get their last one or two old
+  emails after the restart. One linked quailworks.dev mailbox has slipped to a 90% warm-up reputation (it joined above
+  95%); the other five are at 95-100%. Would change: the founder's word, a complaint, or bounces over 3%.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
