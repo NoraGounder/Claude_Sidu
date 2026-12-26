@@ -163,7 +163,8 @@ them, The Marble Jar's original behaviour applies (`engine/tests/test_quailworks
   (one process means no Jev question), `named_facts`, `title_role_words`, `company_suffixes`,
   `quote_title_only` / `quote_title_never` (which vacancy titles may be quoted), `banned_phrases`, `cta` and `hooks.<hook>.cta` (the ask after the opening, `{cta}` in a step)
 - `templates/replies.yaml`: `call_prep` (the meeting brief's call questions)
-- `client.yaml`: `crm.hubspot_token_env` (each client's own HubSpot portal)
+- `client.yaml`: `crm.hubspot_token_env` (each client's own HubSpot portal), `crm.keep_lines` (`crm-import` keeps
+  description lines with these prefixes, written by another offer in the same portal)
 - `sending.yaml`: `mailbox_domains` (the client's own sending domains; one domain, one client),
   `send_order: best_first` (upload the strongest companies first), `hold_industries` (sectors kept out of the
   upload), `persona_order` (which persona goes first within a tier),

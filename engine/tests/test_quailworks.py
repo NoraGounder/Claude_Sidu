@@ -1014,8 +1014,11 @@ def test_crm_import_is_repeatable_and_keeps_what_a_person_set(env):
     assert (first["companies_new"], first["contacts_new"], hs.links) == (2, 2, 2)
     alpha = next(i for i, v in hs.db["contacts"].items() if v["email"] == "a@alpha.example")
     hs.db["contacts"][alpha]["hs_lead_status"] = "CONNECTED"                            # set by a person
+    hs.db["contacts"][alpha]["message"] += "\n\nENGINEERING - Campaign contact."         # the other offer's line
     db.add_suppression(conn, QW, "email", "a@beta.example", "unsubscribed")
     again = crm_import.write(conn, cfg, crm_import.plan(cfg, conn, {"a@alpha.example"}), hs)
     assert (again["companies_new"], again["contacts_new"], again["opted_out"]) == (0, 0, 1)
+    text = hs.db["contacts"][alpha]["message"]
+    assert text.count("ENGINEERING - Campaign contact.") == 1 and text.count("Data source") == 1
     status = {v["email"]: v["hs_lead_status"] for v in hs.db["contacts"].values()}
     assert status == {"a@alpha.example": "CONNECTED", "a@beta.example": "UNQUALIFIED"}

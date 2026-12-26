@@ -81,22 +81,32 @@ def plan(cfg: ClientConfig, conn, emailed: set[str]) -> ImportPlan:
     return out
 
 
+TEXT = {"companies": "description", "contacts": "message"}      # the long text field we write per object
+
+
+def _keep_notes(new: str, old: str, tags: list[str]) -> str:
+    """Our text, plus the lines another offer in the same portal added (client.yaml crm.keep_lines)."""
+    kept = [line for line in (old or "").splitlines() if any(line.startswith(t) for t in tags)]
+    return "\n\n".join([new, *kept])
+
+
 def _existing(hs, obj: str, key: str) -> dict[str, dict]:
-    """Every record already in the portal, by domain or email: {value: {id, lead status}}."""
+    """Every record already in the portal, by domain or email: {value: {id, lead status, text}}."""
     out, after = {}, None
     while True:
-        page = hs._req("GET", f"/crm/v3/objects/{obj}?limit=100&properties={key},hs_lead_status"
+        page = hs._req("GET", f"/crm/v3/objects/{obj}?limit=100&properties={key},hs_lead_status,{TEXT[obj]}"
                               + (f"&after={after}" if after else ""))
         for r in page.get("results", []):
             value = (r["properties"].get(key) or "").lower()
             if value:
-                out[value] = {"id": str(r["id"]), "status": r["properties"].get("hs_lead_status") or ""}
+                out[value] = {"id": str(r["id"]), "status": r["properties"].get("hs_lead_status") or "",
+                              "text": r["properties"].get(TEXT[obj]) or ""}
         after = ((page.get("paging") or {}).get("next") or {}).get("after")
         if not after:
             return out
 
 
-def _write(hs, obj: str, key: str, items: list[dict], have: dict[str, dict]) -> tuple[dict[str, str], int, int]:
+def _write(hs, obj: str, key: str, items: list[dict], have: dict[str, dict], tags: list[str]) -> tuple[dict[str, str], int, int]:
     clean = lambda p: {k: str(v) for k, v in p.items() if v not in (None, "")}  # noqa: E731
     ids = {k: v["id"] for k, v in have.items()}
     new = [i for i in items if i[key] not in have]
@@ -111,6 +121,8 @@ def _write(hs, obj: str, key: str, items: list[dict], have: dict[str, dict]) -> 
             props = clean(i["props"])
             if have[i[key]]["status"] not in OURS:
                 props.pop("hs_lead_status", None)
+            if props.get(TEXT[obj]):
+                props[TEXT[obj]] = _keep_notes(props[TEXT[obj]], have[i[key]]["text"], tags)
             inputs.append({"id": have[i[key]]["id"], "properties": props})
         hs._req("POST", f"/crm/v3/objects/{obj}/batch/update", json={"inputs": inputs})
     return ids, len(new), len(old)
@@ -122,9 +134,10 @@ def write(conn, cfg: ClientConfig, p: ImportPlan, hs) -> dict:
     total = len(contacts) + sum(c["email"] not in contacts for c in p.contacts)
     if total > CONTACT_CAP:
         raise RuntimeError(f"HubSpot would hold {total} contacts; the free plan allows {CONTACT_CAP}. Nothing written.")
+    tags = list((cfg.client.get("crm") or {}).get("keep_lines") or [])
     # Companies first: HubSpot links a new contact to an existing company with the same domain instead of making one.
-    company_ids, c_new, c_old = _write(hs, "companies", "domain", p.companies, companies)
-    contact_ids, k_new, k_old = _write(hs, "contacts", "email", p.contacts, contacts)
+    company_ids, c_new, c_old = _write(hs, "companies", "domain", p.companies, companies, tags)
+    contact_ids, k_new, k_old = _write(hs, "contacts", "email", p.contacts, contacts, tags)
     links = [{"from": {"id": contact_ids[c["email"]]}, "to": {"id": company_ids[c["domain"]]}} for c in p.contacts]
     for n in range(0, len(links), BATCH):
         hs._req("POST", "/crm/v4/associations/contacts/companies/batch/associate/default",

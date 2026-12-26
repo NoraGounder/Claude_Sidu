@@ -24,6 +24,7 @@ handoff:
   outcome_capture: one word after each call (qualified / not a fit / follow up)
 
 crm:
+  keep_lines: ["ENGINEERING - "]   # Quailworks Engineering writes its own line on shared records; crm-import keeps it
   hubspot_token_env: HUBSPOT_TOKEN_QUAILWORKS   # Quailworks' own HubSpot portal, never a client's (Q21)
 
 # Quailworks decides (decisions.md). Only these need the user, in one message at launch:
