@@ -611,6 +611,10 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   Afterwards: FullEnrich pay-as-you-go for emails (about 850 credits left, roughly 850 emails). Email 1 needs a new
   source of hiring companies from mid-February; build that (public job boards) only if the Q62 test brings replies.
   Would change: real replies in January (then $99 a month is worth keeping), or another chat depending on the plan.
+  *Where it is kept:* data/engine.db stays the master (encrypted backup). The shortlist is copied to Quailworks' own HubSpot
+  with `crm-import --live` (the user, 2026-12-26: "Import to HubSpot"): Tier 1-2 companies and verified contacts only, built-in
+  fields, never the 4,700 watch-list companies; HubSpot's free plan holds 1,000 contacts. Repeatable, no duplicates; a lead
+  status set by hand is kept.
 
 ## Needed from the user (only what we cannot do ourselves)
 

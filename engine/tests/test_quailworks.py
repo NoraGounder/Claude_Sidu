@@ -968,3 +968,54 @@ def test_company_names_read_like_a_person_wrote_them():
     assert l5_copy.company_name(seq, "Humanity Schedule by TCP Software") == "Humanity Schedule"
     assert l5_copy.company_name(seq, "Nintex RPA (formerly Kryon)") == "Nintex RPA"
     assert l5_copy.company_name({"company_suffixes": ["inc"]}, "Acme Robotics, Inc.") == "Acme Robotics"   # no fixed name: cleaned
+
+
+def test_crm_import_is_repeatable_and_keeps_what_a_person_set(env):
+    from gtm import crm_import
+    cfg, conn = load_client(QW), db.connect()
+    for i, (name, tier) in enumerate([("Alpha", "tier_1"), ("Beta", "tier_2"), ("Gamma", "tier_3")], start=1):
+        acc = _account(conn, QW, name, f"https://{name.lower()}.example", ["robotics_automation_us"], status=tier)
+        conn.execute("UPDATE accounts SET domain=? WHERE id=?", (f"{name.lower()}.example", acc))
+        conn.execute("INSERT INTO l2_scores(account_id, fit, signal, tier, reachable, dutch_site, job_link_count, breakdown, flags, job_titles, scored_at)"
+                     " VALUES (?,80,35,?,1,0,0,?,'[]','[]',?)", (acc, tier, json.dumps({"signals": {"sales_job_ad": 35}}), db.now_iso()))
+        for who, status in (("a", "ready"), ("held", "held")):
+            conn.execute("INSERT INTO contacts(client, account_id, person_id, full_name, first_name, email, status, data_source,"
+                         " email_source, created_at, updated_at) VALUES (?,?,?,?,?,?,?,'BlitzAPI people search','BlitzAPI',?,?)",
+                         (QW, acc, f"{who}{i}", who, who, f"{who}@{name.lower()}.example", status, db.now_iso(), db.now_iso()))
+    conn.commit()
+
+    class HS:
+        def __init__(self):
+            self.db, self.links, self.n = {"companies": {}, "contacts": {}}, 0, 0
+
+        def _req(self, method, path, json=None):
+            obj = "companies" if "/objects/companies" in path else "contacts"
+            if method == "GET":
+                return {"results": [{"id": i, "properties": p} for i, p in self.db[obj].items()]}
+            if "associations" in path:
+                self.links += len(json["inputs"])
+                return {}
+            out = []
+            for item in json["inputs"]:
+                if path.endswith("create"):
+                    self.n += 1
+                    item = {"id": str(self.n)} | item
+                self.db[obj].setdefault(item["id"], {}).update(item["properties"])
+                out.append({"id": item["id"], "properties": self.db[obj][item["id"]]})
+            return {"results": out}
+
+    hs = HS()
+    p = crm_import.plan(cfg, conn, {"a@alpha.example"})
+    assert {c["domain"] for c in p.companies} == {"alpha.example", "beta.example"}      # Tier 3 stays out
+    assert {c["email"]: c["props"]["hs_lead_status"] for c in p.contacts} == {
+        "a@alpha.example": "ATTEMPTED_TO_CONTACT", "a@beta.example": "NEW"}             # held people stay out
+    assert "BlitzAPI" in p.contacts[0]["props"]["message"] and "hiring for sales" in p.companies[0]["props"]["description"]
+    first = crm_import.write(conn, cfg, p, hs)
+    assert (first["companies_new"], first["contacts_new"], hs.links) == (2, 2, 2)
+    alpha = next(i for i, v in hs.db["contacts"].items() if v["email"] == "a@alpha.example")
+    hs.db["contacts"][alpha]["hs_lead_status"] = "CONNECTED"                            # set by a person
+    db.add_suppression(conn, QW, "email", "a@beta.example", "unsubscribed")
+    again = crm_import.write(conn, cfg, crm_import.plan(cfg, conn, {"a@alpha.example"}), hs)
+    assert (again["companies_new"], again["contacts_new"], again["opted_out"]) == (0, 0, 1)
+    status = {v["email"]: v["hs_lead_status"] for v in hs.db["contacts"].values()}
+    assert status == {"a@alpha.example": "CONNECTED", "a@beta.example": "UNQUALIFIED"}

@@ -81,6 +81,7 @@ python -m gtm --client the-marble-jar handoff                  # Layer 7: deals 
 python -m gtm --client the-marble-jar outcome 42 qualified     # also: booked, not a fit, follow up, proposal, won --value 25000
 python -m gtm --client the-marble-jar deals                    # pipeline and won revenue
 python -m gtm --client the-marble-jar crm                      # HubSpot dry run; --live writes after approval
+python -m gtm --client quailworks crm-import              # shortlist (Tier 1-2, verified contacts) to its own HubSpot; --live writes after approval
 python -m gtm --client the-marble-jar retention                # DPA deletion schedule (dry run; --apply deletes local data)
 python -m gtm --client the-marble-jar learn                    # conversations, meetings and revenue per signal, opening, tier
 python -m gtm --client quailworks sample --name "Acme" --roles "Controls Engineer" --search "packaging" --exclude "Acme"   # Signal Sample from job postings (sample.yaml)

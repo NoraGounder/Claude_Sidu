@@ -599,6 +599,33 @@ def cmd_crm(args) -> int:
     return 0
 
 
+def cmd_crm_import(args) -> int:
+    from gtm import crm_import
+    from gtm.sources.hubspot import HubSpotClient, HubSpotError
+    from gtm.sources.smartlead import SmartleadClient, SmartleadError
+
+    cfg = load_client(args.client)
+    conn = db.connect()
+    try:
+        sl, emailed = SmartleadClient(), set()
+        for r in conn.execute("SELECT smartlead_id FROM campaigns WHERE client=? AND smartlead_id IS NOT NULL",
+                              (cfg.slug,)):
+            emailed |= sl.emailed_addresses(r["smartlead_id"])
+        p = crm_import.plan(cfg, conn, emailed)
+        print(f"HubSpot import: {len(p.companies)} companies (Tier 1-2) and {len(p.contacts)} verified contacts, "
+              f"{sum(c['props']['hs_lead_status'] == 'ATTEMPTED_TO_CONTACT' for c in p.contacts)} already emailed.")
+        if not args.live:
+            print("Dry run: nothing written. Add --live once CRM writes are approved.")
+            return 0
+        token_env = (cfg.client.get("crm") or {}).get("hubspot_token_env", "HUBSPOT_TOKEN")
+        t = crm_import.write(conn, cfg, p, HubSpotClient(token_env=token_env))
+    except (HubSpotError, SmartleadError, RuntimeError) as exc:
+        print(f"Stopped: {exc}")
+        return 5
+    print(f"Written: {t}. Nothing was deleted.")
+    return 0
+
+
 def cmd_retention(args) -> int:
     from gtm import retention
 
@@ -881,6 +908,10 @@ def build_parser() -> argparse.ArgumentParser:
     cr = sub.add_parser("crm", help="Layer 7: mirror deals to HubSpot (dry run unless --live)")
     cr.add_argument("--live", action="store_true")
     cr.set_defaults(func=cmd_crm)
+
+    ci = sub.add_parser("crm-import", help="copy Tier 1-2 companies and verified contacts to HubSpot (dry run unless --live)")
+    ci.add_argument("--live", action="store_true")
+    ci.set_defaults(func=cmd_crm_import)
 
     rt = sub.add_parser("retention", help="delete local data on the DPA schedule (dry run unless --apply)")
     rt.add_argument("--apply", action="store_true")
