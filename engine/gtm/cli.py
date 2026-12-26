@@ -143,7 +143,12 @@ def cmd_contacts(args) -> int:
     cfg = load_client(args.client)
     conn = db.connect()
     countries = [c.strip().upper() for c in (args.countries or "").split(",") if c.strip()]
-    cp = l3_contacts.plan(cfg, conn, limit=args.limit, search_limit=args.search_limit, countries=countries)
+    held = []
+    if args.collect_only:                      # sectors the upload holds anyway are not worth looking up
+        from gtm.layers.l6_send import load_sending
+        held = load_sending(cfg).get("hold_industries") or []
+    cp = l3_contacts.plan(cfg, conn, limit=args.limit, search_limit=args.search_limit, countries=countries,
+                          skip_industries=held)
     selected = conn.execute("SELECT COUNT(*) FROM contacts WHERE client=? AND status='selected'",
                             (cfg.slug,)).fetchone()[0]
     print(f"Layer 3 plan: people search for {len(cp.accounts)} accounts (up to {cp.search_limit} people each), "

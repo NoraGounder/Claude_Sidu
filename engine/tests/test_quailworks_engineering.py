@@ -181,6 +181,9 @@ def test_people_search_on_blitzapi_first_with_fullenrich_only_as_fallback(tmp_pa
                                 blitz=blitz, flat_plan_only=True)
     assert t["accounts"] == 2 and t["fullenrich_searches"] == 0 and fe_session.posts == []
     assert l3_contacts.plan(cfg, conn, countries=["GB"]).accounts == []
+    industry = conn.execute("SELECT industry FROM accounts WHERE id=?", (a,)).fetchone()[0]
+    conn.execute("DELETE FROM l3_progress")
+    assert a not in [x["id"] for x in l3_contacts.plan(cfg, conn, skip_industries=[industry or ""]).accounts]
     # collect: no Jev call, and nothing the send gate can see until rank_collected has run
     conn.execute("DELETE FROM contacts"); conn.execute("DELETE FROM l3_progress")
     blitz.work_email = lambda profile: "anna@groothandel.example" if "anna" in profile else None

@@ -70,7 +70,7 @@ def persona_of(cfg: ClientConfig, title: str) -> str | None:
 
 
 def plan(cfg: ClientConfig, conn, limit: int | None = None, search_limit: int = 4,
-         countries: list[str] | None = None) -> ContactPlan:
+         countries: list[str] | None = None, skip_industries: list[str] | None = None) -> ContactPlan:
     rows = conn.execute(
         "SELECT a.*, s.tier, s.fit, s.signal FROM accounts a JOIN l2_scores s ON s.account_id=a.id"
         " WHERE a.client=? AND a.status IN ('tier_1','tier_2','tier_3') AND a.domain IS NOT NULL"
@@ -84,7 +84,8 @@ def plan(cfg: ClientConfig, conn, limit: int | None = None, search_limit: int = 
                 if r["domain"] not in suppressed["domain"] and (r["name"] or "").lower() not in suppressed["company"]
                 and (r["linkedin_url"] or "") not in suppressed["linkedin"]
                 and policy(cfg, r["tier"]).get("max_contacts", 1) > 0
-                and (not countries or (r["country"] or "").upper() in countries)]
+                and (not countries or (r["country"] or "").upper() in countries)
+                and (r["industry"] or "").lower() not in {i.lower() for i in skip_industries or []}]
     if limit:
         accounts = accounts[:limit]
     est = budget.estimate(cfg, SEARCH_KEY, len(accounts) * search_limit) if accounts else 0.0
