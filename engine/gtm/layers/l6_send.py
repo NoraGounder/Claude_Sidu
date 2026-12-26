@@ -27,7 +27,7 @@ import yaml
 from gtm import brain, db
 from gtm.config import ClientConfig
 from gtm.layers.l5_copy import clean_first_name, load_sender
-from gtm.sources.jev import JevClient, JevResult, check_policy
+from gtm.sources.jev import JevClient, JevResult, JevUnavailable, check_policy
 from gtm.sources.smartlead import SmartleadClient, SmartleadError
 
 REPLY_CATEGORIES = {
@@ -43,6 +43,10 @@ REPLY_CATEGORIES = {
 }
 NEEDS_HUMAN = {"interested", "question", "referral", "complaint"}
 SUPPRESS = {"unsubscribe", "complaint"}
+# A clear opt-out in the person's own words, read by rule when Jev 1.14 cannot be reached.
+STOP_WORDS = re.compile(r"^\W*(please\W+)?stop\W*((please|thanks|thank you)\W*)?$|\bunsubscribe\b|\bopt[ -]?out\b|\bremove (me|us|my)\b|"
+                        r"\bstop (e-?mailing|contacting|sending|writing)\b|\b(don'?t|do not) (e-?mail|contact|write)\b",
+                        re.I)
 
 # A mail server's "could not be delivered" notice arrives as a reply in Smartlead. It is a bounce, not a
 # person: found 2026-12-23, when one had been counted as a "wrong person" reply since 1 December.
@@ -508,10 +512,23 @@ def sync(cfg: ClientConfig, conn, sl: SmartleadClient | None = None, jev: JevCli
                 totals["bounced"] += 1
                 continue
             masked = mask(text, [o["first_name"], o["last_name"], sender.get("first_name"), sender.get("full_name")])
-            result: JevResult = jev.decide(
-                {"reply_to_a_sales_email": masked, "seller_context": brain.jev_context(cfg, "reply")},
-                {"category": {"type": "choice", "instructions": "What kind of reply is this?",
-                              "criteria": REPLY_CATEGORIES}})
+            try:
+                result: JevResult = jev.decide(
+                    {"reply_to_a_sales_email": masked, "seller_context": brain.jev_context(cfg, "reply")},
+                    {"category": {"type": "choice", "instructions": "What kind of reply is this?",
+                                  "criteria": REPLY_CATEGORIES}})
+            except JevUnavailable as exc:
+                # No other model steps in. The reply is left unclassified for a person (and for the next sync), a plain
+                # opt-out is honoured at once, and bounces and auto_pause below still run.
+                totals["unclassified"] = totals.get("unclassified", 0) + 1
+                totals["needs_human"] += 1
+                if STOP_WORDS.search(text) and o["email"].lower() not in db.suppressed_values(conn, cfg.slug, "email"):
+                    db.add_suppression(conn, cfg.slug, "email", o["email"], "replied: opt-out words")
+                    totals["unsubscribed"] += 1
+                note = f"Jev 1.14 unavailable, replies left for a person to read: {exc}"
+                if note not in totals.setdefault("warnings", []):
+                    totals["warnings"].append(note)
+                continue
             conn.execute(
                 "INSERT INTO jev_calls(client, account_id, requested_model, model_id, input_tokens, output_tokens,"
                 " cost_usd, latency_ms, request_id, status, error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
