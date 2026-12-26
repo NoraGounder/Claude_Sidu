@@ -330,6 +330,15 @@ first send.
   emails after the restart. One linked quailworks.dev mailbox has slipped to a 90% warm-up reputation (it joined above
   95%); the other five are at 95-100%. The founder decided on 26 December to keep it linked. Would change: the founder's word, a complaint, or bounces over 3%.
 
+- **E36. One last BlitzAPI collection on 12 January (2026-12-26, the founder's OK).** The founder is considering cancelling
+  the shared plan, which resets on 16 January. Engineering depends on it for finding companies that hire, not for the
+  50 people already uploaded. So on Tuesday 12 January: refresh job ads and contract roles, find contacts at the 23
+  Tier 1-2 companies not yet searched plus new matches, and verify the addresses (usable for 45 days, to late
+  February). At most $5 for FullEnrich and MillionVerifier together; nothing uploaded or sent. Space companies are
+  collected but not emailed yet. After a cancellation, `scoring.yaml` `people_first` and `email_first` must be switched
+  off so FullEnrich takes over. Would change: the founder keeps the plan, or results by late February that justify a
+  paid source.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page
