@@ -342,6 +342,27 @@ first send.
   off so FullEnrich takes over. Would change: the founder keeps the plan, or results by late February that justify a
   paid source.
 
+- **E37. BlitzAPI used in full, stored in HubSpot, and personal messages to agencies (2026-12-26, the founder: "get as
+  much use out of it before I cancel it and just store it into a CRM").** *Records:* 23,400 used today; our own limit goes
+  from 10,000 to 30,000 a month for that (flat plan, no cost per record), about 157,000 were left on the plan for the other
+  offers. *Collected:* 21,207 vehicle, motorsport, aerospace, robotics and machine companies in the UK, US and Europe;
+  1,236 design-role adverts placed by recruitment agencies; contacts at 65 agencies and design consultancies. BlitzAPI's
+  terms (14.2) let us keep what we collected, for our own use, after cancelling; nothing may be passed on.
+  *Screened:* dealers, clubs, weapons makers, US defence and space companies, and firms without design work of their own are left
+  out. Jev 1.14 judged 2,318 before the shared OpenRouter key reached its fixed $10 total limit. No other model was
+  used, so 3,055 mostly European companies are stored as a reserve, "fit not checked yet".
+  *HubSpot (approved):* 3,539 companies and 184 people, matched on domain, email and LinkedIn page, no duplicates and nothing deleted.
+  Records of Quailworks GTM keep their own values. The key cannot add custom fields, so every record carries a tag at the start of its
+  description: `ENGINEERING - Agency`, `Consultancy`, `Hiring design engineers`, `New prospect`, `Campaign list` or `Reserve`.
+  Agencies and consultancies have type Partner. People are kept few on purpose (GDPR, and 1,000 contacts on the free plan,
+  shared with GTM: 485 used). *Pipeline:* 185 new UK and US companies wait for Layer 2.
+  *Agency messages:* 33 personal texts (21 agencies, 12 consultancies), each built on a real advert or the firm's own description. The founder
+  sends them by hand, five a day from 5 January; they wait as HubSpot tasks. This changes E11 only for
+  these: written one by one, never in a campaign. Contacts in the Netherlands and Germany are approached on LinkedIn,
+  not by cold email. The offer is a fixed design package, remote, not a full-time seat. *Not done on purpose:* people at the new
+  companies, because we must write to someone within a month of collecting their details; that follows on 12 January.
+  Would change: no agency conversation after 33 messages (then only the consultancies), or two that ask for full-time contractors only.
+
 ## Needed from the user (only what we cannot do ourselves)
 
 See `client.yaml needed_from_client`. In one message: the domain and three mailboxes (E2), the one-page

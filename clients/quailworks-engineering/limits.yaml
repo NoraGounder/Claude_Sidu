@@ -12,7 +12,7 @@ month_budget_usd:
   millionverifier: 5   # trial cap: prepaid credits, about 1,250 checks
   openrouter: 2      # TypeSafe Jev 1.14 decisions only (see ai.yaml)
   blitzapi: 0        # flat $99 Start plan, paid outside the engine: no charge per call (quailworks Q44)
-  blitzapi_records: 10000  # of the plan's 200,000 a month (the user, 2026-11-24: use as much of BlitzAPI as we can):
+  blitzapi_records: 30000  # raised from 10,000 on 2026-12-26 (the user: "get as much use out of it before I cancel it"; no cost per record). Of the plan's 200,000 a month:
                            # company searches 1,600, hiring searches 1,200, postings 1,500, people about 1,200, emails
 
 # Unit prices used for estimates before a run (USD per item), as for Quailworks (checked 2026-11-06).
