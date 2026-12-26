@@ -335,7 +335,10 @@ first send.
   50 people already uploaded. So on Tuesday 12 January: refresh job ads and contract roles, find contacts at the 23
   Tier 1-2 companies not yet searched plus new matches, and verify the addresses (usable for 45 days, to late
   February). At most $5 for FullEnrich and MillionVerifier together; nothing uploaded or sent. Space companies are
-  collected but not emailed yet. After a cancellation, `scoring.yaml` `people_first` and `email_first` must be switched
+  collected but not emailed yet. *Done early, on 26 December (the founder asked why wait):* contacts at the known companies.
+  6 of the 23 were dropped (defence work, a launch site, one unclear); at the other 17, 15 verified people at 12
+  companies for $0.41. Not drafted or uploaded. Only the January job ads are left for the 12th, because they were
+  last refreshed on 23 December and few are posted over the holidays. After a cancellation, `scoring.yaml` `people_first` and `email_first` must be switched
   off so FullEnrich takes over. Would change: the founder keeps the plan, or results by late February that justify a
   paid source.
 
