@@ -598,6 +598,19 @@ pipeline (2026-11-11). Each decision below still says what would change it.
   Stack: nothing to buy. BlitzAPI ($99) is the only large cost; park it at the renewal around 16 January unless replies
   come (the other chats use it too: ask first). Would change: 100 people emailed with this version, from healthy
   mailboxes, without a human reply: then stop cold email for this offer rather than reword it again.
+- **Q63. Use BlitzAPI up, then let it go (2026-12-26, the user: "make the best use of it and collect as much as you
+  can", thinking of cancelling).** The plan resets on 16 January 2027 with about 186,000 records unused; the limit is the
+  market and our sending, not the records. So we keep what stays useful:
+  1. *Companies, now (done).* Hiring searches for the rest of the buyer profile (engineering software, aerospace and space,
+     test and measurement) and a watch list by industry (`company_searches`): 2,591 new companies, crawled and judged by
+     Jev 1.14 ($0.17), 85 of them Tier 1-2. No personal data. After the plan ends, `prefilter --refresh` reads their
+     careers pages for free, so new sales vacancies still surface.
+  2. *People and emails, on 13 January.* Only what the healthy mailboxes can email in about a month: addresses go stale,
+     and GDPR Art. 14 asks us to tell people within about a month that we hold their data.
+  3. *Hiring lists for email 1, on 13 January.* They stay true for about 30 days, so until about mid-February.
+  Afterwards: FullEnrich pay-as-you-go for emails (about 850 credits left, roughly 850 emails). Email 1 needs a new
+  source of hiring companies from mid-February; build that (public job boards) only if the Q62 test brings replies.
+  Would change: real replies in January (then $99 a month is worth keeping), or another chat depending on the plan.
 
 ## Needed from the user (only what we cannot do ourselves)
 
