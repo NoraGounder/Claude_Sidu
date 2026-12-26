@@ -181,3 +181,14 @@ def test_people_search_on_blitzapi_first_with_fullenrich_only_as_fallback(tmp_pa
                                 blitz=blitz, flat_plan_only=True)
     assert t["accounts"] == 2 and t["fullenrich_searches"] == 0 and fe_session.posts == []
     assert l3_contacts.plan(cfg, conn, countries=["GB"]).accounts == []
+    # collect: no Jev call, and nothing the send gate can see until rank_collected has run
+    conn.execute("DELETE FROM contacts"); conn.execute("DELETE FROM l3_progress")
+    blitz.work_email = lambda profile: "anna@groothandel.example" if "anna" in profile else None
+    calls = conn.execute("SELECT COUNT(*) FROM jev_calls").fetchone()[0]
+    c = l3_contacts.collect(cfg, conn, l3_contacts.plan(cfg, conn), blitz=blitz)
+    assert c["collected"] == 2 and c["emails"] == 1
+    assert {r[0] for r in conn.execute("SELECT status FROM contacts")} == {"collected"}
+    assert conn.execute("SELECT COUNT(*) FROM jev_calls").fetchone()[0] == calls
+    r = l3_contacts.rank_collected(cfg, conn, jev=JevClient(cfg.ai, session=StubJev()))
+    assert r["accounts"] == 1 and r["kept"] + r["dropped"] == 2
+    assert "collected" not in {r[0] for r in conn.execute("SELECT status FROM contacts")}

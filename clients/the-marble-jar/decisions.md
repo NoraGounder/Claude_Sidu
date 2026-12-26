@@ -272,6 +272,13 @@ Sources: themarblejar.io (read 2026-11-09), the user's instructions of 2026-11-0
   Stored in the engine database with encrypted backups, not in Quailworks' HubSpot portal: that would mix The Marble
   Jar's data with Quailworks' own (DPA article 8.4). Change if: The Marble Jar gets its own HubSpot portal.
 
+- **D41. Collect people without AI decisions while Jev 1.14 is off (2026-12-26).** The shared OpenRouter key has used its
+  fixed $10 limit, and the plan with the people data ends on 16 January. So `contacts --collect-only` stores people and
+  work emails from the flat plan using the title rules alone, with the status `collected`. The send gate never reads that
+  status: nobody collected this way can be emailed until `contacts --rank-collected` has asked Jev 1.14. No other model
+  stands in. The 90-day deletion rule runs from today for these people. Change if: Jev is back before the plan ends (then
+  score companies first and look up people in the normal way).
+
 ## Needed from Mithun (only what we cannot do for him)
 
 One message, at launch, a few minutes:

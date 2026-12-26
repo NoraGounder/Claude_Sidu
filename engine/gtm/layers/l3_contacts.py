@@ -305,6 +305,91 @@ def find_people(cfg: ClientConfig, conn, cp: ContactPlan, fe: FullEnrichClient |
     return totals
 
 
+COLLECTED = "collected"          # found, not yet judged by Jev 1.14: the send gate never looks at these
+
+
+def collect(cfg: ClientConfig, conn, cp: ContactPlan, blitz=None) -> dict:
+    """People and work emails from BlitzAPI's flat plan alone, without any AI decision (The Marble Jar D41).
+    For when a data plan ends before Jev 1.14 is available. The rule-based checks still apply; per company
+    the tier's number of contacts is kept, in BlitzAPI's title order. Rows get the status `collected`, which
+    no later layer reads, until `rank_collected` has asked Jev about them."""
+    from gtm.layers.l1_hiring import check_records
+    from gtm.sources.blitz import BlitzClient
+    check_records(conn, cfg, len(cp.accounts) * (cp.search_limit + 1))
+    blitz = blitz or BlitzClient()
+    cascade = blitz_cascade(cfg)
+    totals = {"accounts": 0, "people_returned": 0, "collected": 0, "emails": 0}
+    run_id = db.start_run(conn, cfg.slug, "L3-search", "blitzapi", f"collect x{len(cp.accounts)}", 0.0,
+                          {"accounts": len(cp.accounts), "limit": cp.search_limit})
+    outcome = "failed"
+    try:
+        for acc in cp.accounts:
+            if not acc.get("linkedin_url"):
+                continue
+            people = [blitz_person(r, acc["linkedin_url"])
+                      for r in blitz.people(acc["linkedin_url"], cascade, max_results=cp.search_limit)]
+            totals["accounts"] += 1
+            totals["people_returned"] += len(people)
+            keep = policy(cfg, acc["tier"]).get("max_contacts", 1)
+            kept = screen(cfg, acc, people)[:keep]
+            for rank, c in enumerate(kept, start=1):
+                cid = _store(conn, cfg, acc["id"], c, COLLECTED, rank, "waiting for Jev 1.14")
+                totals["collected"] += 1
+                email = blitz.work_email(c["linkedin_url"]) if c.get("linkedin_url") else None
+                if email:
+                    ts = db.now_iso()
+                    conn.execute("UPDATE contacts SET email=?, email_status='DELIVERABLE', email_source='BlitzAPI',"
+                                 " updated_at=?, verified_at=? WHERE id=?", (email.lower(), ts, ts, cid))
+                    totals["emails"] += 1
+            conn.execute("INSERT OR REPLACE INTO l3_progress(account_id, searched_at, found, credits)"
+                         " VALUES (?,?,?,0)", (acc["id"], db.now_iso(), len(kept)))
+            conn.commit()
+        outcome = "succeeded"
+    finally:
+        db.finish_run(conn, run_id, outcome, totals["people_returned"] + totals["emails"], 0.0,
+                      f"{json.dumps(totals)}; records remaining {getattr(blitz, 'records_remaining', None)}")
+        if outcome == "failed":              # records_used counts succeeded runs only: keep the cap honest
+            conn.execute("UPDATE runs SET status='succeeded', notes='stopped early; ' || notes WHERE id=?", (run_id,))
+            conn.commit()
+    return totals
+
+
+def rank_collected(cfg: ClientConfig, conn, jev: JevClient | None = None) -> dict:
+    """Jev 1.14 judges the collected people, as in `find_people`: relevant ones move on to the send gate
+    (`email_found`, or `selected` when no email was found), the others become plain candidates."""
+    check_policy(cfg.ai)
+    jev = jev or JevClient(cfg.ai)
+    totals = {"accounts": 0, "kept": 0, "dropped": 0}
+    for (account_id,) in conn.execute("SELECT DISTINCT account_id FROM contacts WHERE client=? AND status=?",
+                                      (cfg.slug, COLLECTED)).fetchall():
+        acc = dict(conn.execute("SELECT * FROM accounts WHERE id=?", (account_id,)).fetchone())
+        dropped = acc["status"] not in ("tier_1", "tier_2", "tier_3")       # Jev may have ruled the company out since
+        rows = [dict(r) for r in conn.execute("SELECT * FROM contacts WHERE client=? AND account_id=? AND status=?"
+                                              " ORDER BY rank", (cfg.slug, account_id, COLLECTED))]
+        scores = [0.0] * len(rows)
+        if not dropped:
+            state, questions = relevance_request(acc, rows, cfg.icp.offer_summary, brain.jev_context(cfg, "contact"),
+                                                 cfg.ai.get("contact_question"))
+            try:
+                result = jev.decide(state, questions)
+            except JevUnavailable as exc:
+                _log_jev(conn, cfg, account_id, None, str(exc))
+                conn.commit()
+                raise
+            _log_jev(conn, cfg, account_id, result, None)
+            scores = [float(result.answers[f"c{n}"]["noul"]) for n in range(len(rows))]
+        for r, score in zip(rows, scores):
+            keep = not dropped and score >= 0.5
+            status = ("email_found" if r["email"] else "selected") if keep else "candidate"
+            conn.execute("UPDATE contacts SET status=?, status_reason=?, jev_relevance=?, updated_at=? WHERE id=?",
+                         (status, None if keep else ("company ruled out" if dropped else "lower relevance"),
+                          None if dropped else score, db.now_iso(), r["id"]))
+            totals["kept" if keep else "dropped"] += 1
+        totals["accounts"] += 1
+        conn.commit()
+    return totals
+
+
 def _apply_emails(cfg: ClientConfig, conn, result: dict, totals: dict) -> float:
     credits = float((result.get("cost") or {}).get("credits") or 0)
     totals["credits"] += credits

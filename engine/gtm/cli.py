@@ -153,7 +153,22 @@ def cmd_contacts(args) -> int:
             print(f"  - [{acc['tier']}] {acc['name']} ({acc['domain']}) fit {acc['fit']} signal {acc['signal']}")
         print("Dry run: nothing was called or spent.")
         return 0
+    if args.collect_only:
+        from gtm.sources.blitz import BlitzError
+        try:
+            t = l3_contacts.collect(cfg, conn, cp)
+        except (budget.BudgetExceeded, BlitzError) as exc:
+            print(f"Stopped: {exc}")
+            return 5
+        print(f"Collected: {t['collected']} people at {t['accounts']} companies, {t['emails']} with a work email. "
+              "None can be emailed until `contacts --rank-collected` (Jev 1.14) and the gate have passed them.")
+        return 0
     try:
+        if args.rank_collected:
+            t = l3_contacts.rank_collected(cfg, conn)
+            print(f"Jev judged the collected people at {t['accounts']} companies: {t['kept']} kept, {t['dropped']} dropped. "
+                  "Next: gate --recheck.")
+            return 0
         if not args.emails_only and cp.accounts:
             t = l3_contacts.find_people(cfg, conn, cp, flat_plan_only=args.flat_plan_only)
             print(f"People search: {t['accounts']} accounts, {t['people_returned']} people returned, "
@@ -808,6 +823,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--emails-only", action="store_true", help="skip people search; find emails for selected contacts")
     c.add_argument("--skip-emails", action="store_true", help="people search and selection only")
     c.add_argument("--flat-plan-only", action="store_true", help="BlitzAPI only: never fall back to paid FullEnrich")
+    c.add_argument("--collect-only", action="store_true",
+                   help="store people and emails from the flat plan without any AI decision; not emailable yet")
+    c.add_argument("--rank-collected", action="store_true", help="let Jev 1.14 judge the collected people")
     c.add_argument("--countries", help="only accounts in these countries, e.g. NL,BE")
     c.add_argument("--dry-run", action="store_true")
     c.set_defaults(func=cmd_contacts)
